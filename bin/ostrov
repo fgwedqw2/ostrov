@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Ostrov launcher.
+#   ostrov [start]       start in the background (a small watchdog restarts it after a crash, at most 5 times a minute)
+#   ostrov stop | restart
+#   ostrov toggle        open / close the player (starts Ostrov if it is not running)
+#   ostrov settings [PAGE]  open the settings window (general, appearance, island, music, notifications,
+#                        weather, timer, screen, effects, games, about)
+#   ostrov call FN ARGS  any IPC function: toggle, controlCenter, timer 5, weather, dnd, set KEY JSON...
+#   ostrov run           in the foreground, log to the terminal
+#   ostrov log           follow the log
+# Log: ${XDG_CACHE_HOME:-~/.cache}/ostrov/ostrov.log
+DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/ostrov"
+LOG="$CACHE/ostrov.log"
+PAT="quickshell -p $DIR"
+SELF="$(readlink -f "$0")"
+SUP="ostrov _supervise $DIR"
+
+command -v quickshell >/dev/null || { echo "ostrov: quickshell is not installed" >&2; exit 1; }
+mkdir -p "$CACHE" "${XDG_STATE_HOME:-$HOME/.local/state}/ostrov" "${XDG_CONFIG_HOME:-$HOME/.config}/ostrov"
+export QML_DISABLE_DISTANCEFIELD=1
+
+running() { pgrep -u "$(id -u)" -f "$PAT" >/dev/null; }
+supervise() {
+  local starts=() rc now recent t
+  : >"$LOG"
+  while true; do
+    quickshell -p "$DIR" >>"$LOG" 2>&1 </dev/null
+    rc=$?
+    [ "$rc" -eq 0 ] && break                    # closed on purpose
+    now=$(date +%s); starts+=("$now")
+    recent=0; for t in "${starts[@]}"; do [ $((now - t)) -lt 60 ] && recent=$((recent + 1)); done
+    [ "$recent" -gt 5 ] && { echo "ostrov: too many crashes, giving up" >>"$LOG"; break; }
+    echo "ostrov: quickshell exited ($rc), restarting $(date '+%F %T')" >>"$LOG"
+    sleep 1
+  done
+}
+start() { running || { setsid bash "$SELF" _supervise "$DIR" </dev/null >/dev/null 2>&1 & }; }
+stop()  { pkill -u "$(id -u)" -f "$SUP"; pkill -u "$(id -u)" -f "$PAT"; pkill -u "$(id -u)" -f "$DIR/tools/dota-gsi.py"; }
+
+case "${1:-start}" in
+  _supervise) supervise ;;
+  start)   start ;;
+  stop)    stop ;;
+  restart) stop; sleep 0.6; start ;;
+  run)     running && { echo "ostrov: already running (ostrov stop first)" >&2; exit 1; }; exec quickshell -p "$DIR" ;;
+  toggle)  if running; then quickshell ipc -p "$DIR" call ostrov toggle >/dev/null 2>&1; else start; fi ;;
+  call)    shift; exec quickshell ipc -p "$DIR" call ostrov "$@" ;;
+  settings) running || { start; for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 0.3; quickshell ipc -p "$DIR" show >/dev/null 2>&1 && break; done; sleep 0.5; }
+           exec quickshell ipc -p "$DIR" call ostrov settings "${2:-}" ;;
+  log)     exec tail -f "$LOG" ;;
+  -v|--version) sed -n 's/.*version: "\(.*\)".*/ostrov \1/p' "$DIR/core/App.qml" ;;
+  *) sed -n '2,11p' "$SELF" | sed 's/^# \{0,1\}//' >&2; exit 1 ;;
+esac
