@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#120c26"/>
+      <stop offset="0.55" stop-color="#22123c"/>
+      <stop offset="1" stop-color="#3b1733"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#7c5cff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7c5cff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff8a4c" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff8a4c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="art" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8f6bff"/>
+      <stop offset="1" stop-color="#ff7a59"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3"/>
+    </filter>
+    <clipPath id="card"><rect width="1280" height="360" rx="28"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1280" height="360" fill="url(#bg)"/>
+    <circle cx="300" cy="80" r="320" fill="url(#glowA)"/>
+    <circle cx="1060" cy="330" r="340" fill="url(#glowB)"/>
+    <!-- bokeh -->
+    <g fill="#ffffff" opacity="0.05">
+      <circle cx="140" cy="250" r="70"/>
+      <circle cx="1150" cy="70" r="90"/>
+      <circle cx="930" cy="230" r="46"/>
+      <circle cx="380" cy="300" r="40"/>
+    </g>
+    <!-- snow -->
+    <g fill="#ffffff">
+      <circle cx="90" cy="60" r="2" opacity="0.6"/>
+      <circle cx="210" cy="140" r="1.5" opacity="0.5"/>
+      <circle cx="330" cy="40" r="2.2" opacity="0.5"/>
+      <circle cx="460" cy="190" r="1.6" opacity="0.4"/>
+      <circle cx="820" cy="300" r="2" opacity="0.5"/>
+      <circle cx="900" cy="50" r="1.8" opacity="0.6"/>
+      <circle cx="1010" cy="150" r="2.2" opacity="0.4"/>
+      <circle cx="1190" cy="250" r="1.6" opacity="0.5"/>
+      <circle cx="1230" cy="120" r="2" opacity="0.4"/>
+      <circle cx="60" cy="300" r="1.8" opacity="0.4"/>
+    </g>
+
+    <!-- the island -->
+    <rect x="460" y="34" width="360" height="58" rx="29" fill="#0a0812" fill-opacity="0.82"/>
+    <rect x="460.5" y="34.5" width="359" height="57" rx="28.5" fill="none" stroke="url(#rim)"/>
+    <rect x="474" y="45" width="36" height="36" rx="10" fill="url(#art)"/>
+    <rect x="524" y="55" width="150" height="8" rx="4" fill="#ffffff" fill-opacity="0.85"/>
+    <rect x="524" y="69" width="96" height="6" rx="3" fill="#ffffff" fill-opacity="0.35"/>
+    <g fill="#b9a6ff">
+      <rect x="764" y="55" width="4" height="16" rx="2"/>
+      <rect x="772" y="50" width="4" height="26" rx="2"/>
+      <rect x="780" y="57" width="4" height="12" rx="2"/>
+      <rect x="788" y="52" width="4" height="22" rx="2"/>
+      <rect x="796" y="58" width="4" height="10" rx="2"/>
+    </g>
+    <!-- garland -->
+    <path d="M478 96 Q560 112 640 104 T802 96" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+    <g filter="url(#soft)">
+      <circle cx="500" cy="101" r="5" fill="#ff4d5e"/>
+      <circle cx="545" cy="106" r="5" fill="#ffcf3f"/>
+      <circle cx="592" cy="107" r="5" fill="#3fe07a"/>
+      <circle cx="640" cy="104" r="5" fill="#3fd0ff"/>
+      <circle cx="688" cy="100" r="5" fill="#ff6bc8"/>
+      <circle cx="735" cy="98" r="5" fill="#ff4d5e"/>
+      <circle cx="780" cy="97" r="5" fill="#ffcf3f"/>
+    </g>
+    <g>
+      <circle cx="500" cy="101" r="3" fill="#ff8a96"/>
+      <circle cx="545" cy="106" r="3" fill="#ffe08a"/>
+      <circle cx="592" cy="107" r="3" fill="#8af0b0"/>
+      <circle cx="640" cy="104" r="3" fill="#8ae4ff"/>
+      <circle cx="688" cy="100" r="3" fill="#ffa6e0"/>
+      <circle cx="735" cy="98" r="3" fill="#ff8a96"/>
+      <circle cx="780" cy="97" r="3" fill="#ffe08a"/>
+    </g>
+
+    <!-- title -->
+    <text x="640" y="232" text-anchor="middle" font-family="Inter Display, Inter, Segoe UI, Helvetica, Arial, sans-serif" font-weight="700" font-size="104" fill="#ffffff" letter-spacing="-2">Ostrov</text>
+    <text x="640" y="284" text-anchor="middle" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-weight="500" font-size="28" fill="#d6c9ff" fill-opacity="0.9">an island-style status pill for Hyprland</text>
+  </g>
+</svg>
