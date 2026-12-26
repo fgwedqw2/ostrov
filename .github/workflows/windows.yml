@@ -36,6 +36,10 @@ jobs:
       - name: Exe manifest
         run: windows/tools/check-manifest.ps1
 
+      - name: Publisher spellings
+        continue-on-error: true
+        run: windows/tools/check-publisher.ps1
+
       # the identity package that lets Ostrov read notifications (windows/package); makeappx comes with the Windows SDK
       - name: Identity package
         run: |

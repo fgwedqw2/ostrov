@@ -74,6 +74,16 @@ public static class SelfTest
 
     sealed record Shot(string Name, string Mode, Action Setup);
 
+    [System.Runtime.InteropServices.ComImport, System.Runtime.InteropServices.Guid("2e941141-7f97-4756-ba1d-9decde894a3d"),
+     System.Runtime.InteropServices.InterfaceType(System.Runtime.InteropServices.ComInterfaceType.InterfaceIsIUnknown)]
+    interface IApplicationActivationManager
+    {
+        void ActivateApplication([System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] string appUserModelId,
+            [System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.LPWStr)] string arguments, int options, out uint processId);
+    }
+    [System.Runtime.InteropServices.ComImport, System.Runtime.InteropServices.Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
+    class ApplicationActivationManager { }
+
     // Ostrov.exe --identity-probe FILE, started by IdentityTest: what a fresh copy gets from Windows
     public static void Probe(string file)
     {
@@ -122,6 +132,20 @@ public static class SelfTest
         var probe = File.Exists(file) ? File.ReadAllLines(file) : Array.Empty<string>();
         foreach (var l in probe) Info("probe " + l);
         Check(probe.Any(l => l.StartsWith("identity=Ostrov_")), "a started copy has it");
+        // the other way in: started by Windows through the package (activation), not by the exe's manifest
+        if (reg != null)
+        {
+            var file2 = Path.Combine(dir, "probe-activated.txt");
+            try
+            {
+                var aam = (IApplicationActivationManager)new ApplicationActivationManager();
+                aam.ActivateApplication(reg.Id.FamilyName + "!Ostrov", "--identity-probe \"" + file2 + "\"", 0, out var pid);
+                Info("activated pid " + pid);
+                for (var i = 0; i < 60 && !File.Exists(file2); i++) await Task.Delay(500);
+            }
+            catch (Exception e) { Info($"activate: 0x{e.HResult:X8} {e.Message.Trim()}"); }
+            foreach (var l in File.Exists(file2) ? File.ReadAllLines(file2) : Array.Empty<string>()) Info("activated " + l);
+        }
         var wrote = probe.FirstOrDefault(l => l.StartsWith("wrote="))?[6..] ?? "";
         Check(wrote != "" && File.Exists(wrote), "its AppData is the real one");
         try { if (wrote != "") File.Delete(wrote); } catch { }
