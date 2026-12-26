@@ -37,6 +37,8 @@
     <EmbeddedResource Include="../../../i18n/*.json" Link="i18n/%(Filename)%(Extension)" LogicalName="i18n.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../../assets/sounds/*.wav" Link="Assets/Sounds/%(Filename)%(Extension)" LogicalName="sounds.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Assets/ostrov.ico" LogicalName="ostrov.ico" />
+    <!-- the identity package for notifications; CI packs it from windows/package (makeappx needs Windows) -->
+    <EmbeddedResource Include="Assets/identity.msix" LogicalName="identity.msix" Condition="Exists('Assets/identity.msix')" />
   </ItemGroup>
 
   <ItemGroup>

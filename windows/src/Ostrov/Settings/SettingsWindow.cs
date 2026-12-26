@@ -23,7 +23,7 @@ public sealed class SettingsWindow : Window
     public static readonly (string id, string icon)[] PageList =
     {
         ("general", "\ue270"), ("appearance", "\ue6c8"), ("island", "\ue7c8"), ("music", "\ue340"),
-        ("weather", "\ue540"), ("timer", "\ue492"), ("games", "\ue26e"), ("about", "\ue2ce"),
+        ("notifications", "\ue0ce"), ("weather", "\ue540"), ("timer", "\ue492"), ("games", "\ue26e"), ("about", "\ue2ce"),
     };
 
     readonly Painters painters = new();
@@ -66,12 +66,13 @@ public sealed class SettingsWindow : Window
         Hotkeys.Changed += Rebuild;
         // game status lines follow the listener and the matches without rebuilding the page
         Gsi.Changed += painters.Run;
+        Notifs.Changed += painters.Run;
         Dota.Changed += LiveStatus;
         Cs2.Changed += LiveStatus;
         Closed += (_, _) =>
         {
             Config.Changed -= OnConfig; Theme.Changed -= painters.Run; I18n.Changed -= Rebuild; Hotkeys.Changed -= Rebuild;
-            Gsi.Changed -= painters.Run; Dota.Changed -= LiveStatus; Cs2.Changed -= LiveStatus;
+            Gsi.Changed -= painters.Run; Notifs.Changed -= painters.Run; Dota.Changed -= LiveStatus; Cs2.Changed -= LiveStatus;
         };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && Keyboard.FocusedElement is not HotkeyBox) Close(); };
     }

@@ -4,7 +4,7 @@ pragma Singleton
 //   monitor  another daemon stays in charge; the island shows a copy (needs busctl)
 //   auto     monitor if a daemon is already running at start, else server
 // Do Not Disturb: Ostrov's own in server mode; dunst's or swaync's when that is
-// the daemon. During a Dota match (notifications.gameDnd) pop-ups wait, and when
+// the daemon. During a Dota 2 or CS2 match (notifications.gameDnd) pop-ups wait, and when
 // you are back the island says how many came in.
 import QtQuick
 import qs.core
@@ -221,7 +221,7 @@ Singleton {
 
     // ------------------------------------------------------------------ hold during a match
     property int held: 0
-    readonly property bool gameHold: cfg.gameDnd && Dota.live
+    readonly property bool gameHold: cfg.gameDnd && (Dota.live || Cs2.live)
     property bool dunstPausedByUs: false
     readonly property string pauseFlag: Paths.cache + "/dnd-by-ostrov"
     onGameHoldChanged: {

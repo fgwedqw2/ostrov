@@ -376,3 +376,47 @@ public sealed class PopPage : PageView
         Ui.Place(dot, Width - 20 - 8, 21);
     }
 }
+
+/// <summary>A notification: the app's logo, "app · now", the title and the text, like on Linux.</summary>
+public sealed class NotifPage : PageView
+{
+    readonly Border pic = new() { Width = 46, Height = 46, CornerRadius = new CornerRadius(13) };
+    readonly TextBlock bell = new() { FontFamily = Theme.Icons, FontSize = 21, Text = "\ue0ce", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    readonly TextBlock head = Ui.Text(11, FontWeights.Normal);
+    readonly TextBlock title = Ui.Text(15, FontWeights.SemiBold, display: true);
+    readonly TextBlock body = Ui.Text(13, FontWeights.Normal);
+    Notifs.Notif? shown;
+
+    public NotifPage()
+    {
+        Width = 412; Height = 78;
+        pic.Child = bell;
+        Ui.Place(pic, 14, 16);
+        foreach (var t in new[] { head, title, body }) { t.Width = 412 - 72 - 20; t.TextTrimming = TextTrimming.CharacterEllipsis; Children.Add(t); }
+        Children.Add(pic);
+    }
+
+    public override double WantW => 412;
+    public override double WantH => 78;
+
+    public override void Refresh()
+    {
+        if (Notifs.Current != null) shown = Notifs.Current;    // keep the last one while the page fades out
+        if (shown == null) return;
+        head.Text = (shown.App != "" ? shown.App + "  ·  " : "") + I18n.Tr("now");
+        title.Text = shown.Title;
+        body.Text = shown.Body;
+        body.Visibility = shown.Body != "" ? Visibility.Visible : Visibility.Collapsed;
+        // the three lines sit in the middle of the card, two when there is no text
+        var top = shown.Body != "" ? 12 : 20;
+        Ui.Place(head, 72, top); Ui.Place(title, 72, top + 16); Ui.Place(body, 72, top + 36);
+        head.Foreground = Theme.Brush(Theme.Faint);
+        title.Foreground = Theme.Brush(Theme.Text);
+        body.Foreground = Theme.Brush(Theme.Dim);
+        bell.Foreground = Theme.Brush(Theme.Text);
+        pic.Background = shown.Icon != null
+            ? new ImageBrush(shown.Icon) { Stretch = Stretch.UniformToFill }
+            : Theme.Brush(Theme.Alpha(Theme.A3, 0.55));
+        bell.Visibility = shown.Icon != null ? Visibility.Collapsed : Visibility.Visible;
+    }
+}

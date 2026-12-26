@@ -2,6 +2,7 @@
 //   Ostrov.exe                     start (a second copy only brings the first one forward)
 //   Ostrov.exe --call FN [ARG]     send a command to the running copy: toggle, settings music, quit...
 //   Ostrov.exe --selftest DIR      render every page to DIR as PNG and exit (CI)
+//   Ostrov.exe --identity-probe F  write this process's package identity and notification access to F (self-test)
 using System;
 using System.Linq;
 using System.Reflection;
@@ -38,6 +39,8 @@ public partial class App : Application
     {
         base.OnStartup(e);
         var args = e.Args;
+        var probe = Arg(args, "--identity-probe");
+        if (probe != null) { SelfTest.Probe(probe); Shutdown(0); return; }
         var selftest = Arg(args, "--selftest");
         if (selftest != null) Environment.SetEnvironmentVariable("OSTROV_HOME", System.IO.Path.Combine(selftest, "home"));
 
@@ -88,6 +91,7 @@ public partial class App : Application
         Dota.Start();
         Cs2.Start();
         Gsi.Start();
+        Notifs.Start(askAccess: args.Contains("--ask-notifications"));
         Audio.Start();
         Fullscreen.Start();
         _ = Media.Start();
@@ -103,6 +107,18 @@ public partial class App : Application
             later.Tick += (_, _) => { later.Stop(); Settings.Wizard.Open(); };
             later.Start();
         }
+    }
+
+    /// <summary>Start a fresh copy and quit this one (after the identity package is registered).</summary>
+    public static void Restart(string args = "")
+    {
+        var app = (App)Current;
+        try { app.single?.ReleaseMutex(); } catch { }
+        app.single?.Dispose();
+        app.single = null;
+        Log.Info("restart " + args);
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Paths.Exe, args) { UseShellExecute = false });
+        app.Shutdown();
     }
 
     // "fn arg..." from Ostrov.exe --call

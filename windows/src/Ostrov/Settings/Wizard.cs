@@ -53,7 +53,11 @@ public sealed class Wizard : Window
         Theme.Changed += painters.Run;
         Config.Changed += OnConfig;
         I18n.Changed += Build;
-        Closed += (_, _) => { Theme.Changed -= painters.Run; Config.Changed -= OnConfig; I18n.Changed -= Build; };
+        Closed += (_, _) =>
+        {
+            Theme.Changed -= painters.Run; Config.Changed -= OnConfig; I18n.Changed -= Build;
+            if (restartAfter) App.Restart("--ask-notifications");
+        };
         Build();
     }
 
@@ -159,7 +163,27 @@ public sealed class Wizard : Window
         b.Row(I18n.Tr("win.settings.hkPlayer"), null, new HotkeyBox(painters, "hotkeys.player"));
         b.Row(I18n.Tr("win.settings.hkCc"), null, new HotkeyBox(painters, "hotkeys.controlCenter"));
         b.Footer(I18n.Tr("win.settings.hkFooter"));
+        // notifications need the identity package once; Ostrov restarts with it when the setup closes
+        var state = Identity.State();
+        if (state is "off" or "stale" || restartAfter)
+        {
+            b.Section(I18n.Tr("settings.pages.notifications"));
+            var btn = new SButton(painters, I18n.Tr(restartAfter ? "win.welcome.notifReady" : "win.notif.enable"), primary: !restartAfter);
+            var error = "";
+            btn.Clicked = async () =>
+            {
+                if (restartAfter) return;
+                btn.Text = I18n.Tr("win.notif.working");
+                error = await Identity.Register() ?? "";
+                restartAfter = error == "";
+                btn.Text = I18n.Tr(restartAfter ? "win.welcome.notifReady" : "win.notif.enable");
+                painters.Run();
+            };
+            b.StatusRow(I18n.Tr("settings.notif.on"), () => error != "" ? I18n.Tr("win.notif.s_error", ("e", error))
+                : I18n.Tr(restartAfter ? "win.welcome.notifAfter" : "win.welcome.notifDesc"), btn);
+        }
     }
+    bool restartAfter;
 
     void Done()
     {

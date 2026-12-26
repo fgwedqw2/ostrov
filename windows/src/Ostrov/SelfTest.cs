@@ -38,6 +38,7 @@ public static class SelfTest
                 results.Add((has ? "ok   " : "FAIL ") + "glyphs " + name);
             }
             ok &= await GsiTest(dir, results);
+            ok &= await IdentityTest(dir, results);
             var cover = SampleCover();
             await Task.Delay(800);
             foreach (var lang in new[] { "ru", "en" })
@@ -54,7 +55,7 @@ public static class SelfTest
                     ok &= good;
                     results.Add((good ? "ok   " : "FAIL ") + line + (good ? "" : $" (want {shot.Mode})"));
                 }
-                Timers.Stop(); Timers.Dismiss(); Pops.Dismiss();
+                Timers.Stop(); Timers.Dismiss(); Pops.Dismiss(); Notifs.Close();
                 Dota.Sample(null); Cs2.Sample(null);
                 island.ResetState();
                 await Windows(dir, lang, island, results);
@@ -72,6 +73,60 @@ public static class SelfTest
     }
 
     sealed record Shot(string Name, string Mode, Action Setup);
+
+    // Ostrov.exe --identity-probe FILE, started by IdentityTest: what a fresh copy gets from Windows
+    public static void Probe(string file)
+    {
+        var lines = new List<string> { "identity=" + (Identity.Current ?? "none") };
+        try { lines.Add("access=" + global::Windows.UI.Notifications.Management.UserNotificationListener.Current.GetAccessStatus()); }
+        catch (Exception e) { lines.Add($"access=error 0x{e.HResult:X8} {e.Message.Trim()}"); }
+        // writes to AppData must land in the real AppData (no package virtualization: config stays where it was)
+        try
+        {
+            var probe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ostrov-identity-probe.txt");
+            File.WriteAllText(probe, "probe");
+            lines.Add("wrote=" + probe);
+        }
+        catch (Exception e) { lines.Add("wrote=error " + e.Message); }
+        File.WriteAllLines(file, lines);
+    }
+
+    // The identity package on a real Windows: register it for this exe's folder, start a copy and
+    // see that it has the identity, then remove it again. Windows Server and Windows 10 may refuse
+    // an unsigned package: that is reported, not failed. What must hold everywhere is checked.
+    static async Task<bool> IdentityTest(string dir, List<string> results)
+    {
+        var good = true;
+        void Check(bool cond, string what) { good &= cond; results.Add((cond ? "ok   " : "FAIL ") + "identity " + what); }
+        void Info(string what) => results.Add("info identity " + what);
+        Info($"windows {Environment.OSVersion.Version}, supported={Identity.Supported}");
+        Check(!Identity.Has, "none at start");
+        Check(Identity.Shipped, "package in the exe");
+        Check(Identity.ShippedVersion == App.Version + ".0", $"version {Identity.ShippedVersion} = app {App.Version}");
+        try { Info("listener without identity: " + global::Windows.UI.Notifications.Management.UserNotificationListener.Current.GetAccessStatus()); }
+        catch (Exception e) { Info($"listener without identity: 0x{e.HResult:X8} {e.Message.Trim()}"); }
+        Info("state " + Identity.State());
+        var error = await Identity.Register();
+        Info("register: " + (error ?? "ok"));
+        if (error != null) return good;
+        Check(Identity.State() == "restart", "registered for this folder (state " + Identity.State() + ")");
+        var file = Path.Combine(dir, "probe.txt");
+        try
+        {
+            using var child = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Paths.Exe, new[] { "--identity-probe", file }) { UseShellExecute = false })!;
+            await child.WaitForExitAsync(new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(30)).Token);
+        }
+        catch (Exception e) { Info("probe: " + e.Message); }
+        var probe = File.Exists(file) ? File.ReadAllLines(file) : Array.Empty<string>();
+        foreach (var l in probe) Info("probe " + l);
+        Check(probe.Any(l => l.StartsWith("identity=Ostrov_")), "a started copy has it");
+        var wrote = probe.FirstOrDefault(l => l.StartsWith("wrote="))?[6..] ?? "";
+        Check(wrote != "" && File.Exists(wrote), "its AppData is the real one");
+        try { if (wrote != "") File.Delete(wrote); } catch { }
+        error = await Identity.Remove();
+        Check(error == null && Identity.Registered() == null, "removed" + (error != null ? ": " + error : ""));
+        return good;
+    }
 
     // Game State Integration end to end on a real Windows: the GSI files go into a fake Steam
     // (one game in Steam itself, one in a second library from libraryfolders.vdf), then posts
@@ -158,7 +213,7 @@ public static class SelfTest
 
         SettingsWindow.Open("general");
         var sw = SettingsWindow.Current!;
-        foreach (var page in new[] { "general", "appearance", "weather", "timer", "games", "about" })
+        foreach (var page in new[] { "general", "appearance", "notifications", "weather", "timer", "games", "about" })
         {
             sw.Go(page);
             await Task.Delay(400);
@@ -246,9 +301,14 @@ public static class SelfTest
             Timers.Dismiss();
             Pops.Show("\ue1b8", Theme.Hex("#bfe6ff"), I18n.Tr("weather.snowSoon1"), I18n.Tr("weather.chance", ("p", 70)) + "  ·  " + Weather.Deg(-2));
         });
-        yield return new Shot("dota", "dota", () =>
+        yield return new Shot("notif", "notif", () =>
         {
             Pops.Dismiss();
+            Notifs.Sample(I18n.Lang == "ru" ? "Аня" : "Anna", I18n.Lang == "ru" ? "Скинь потом фотки с выходных, хочу посмотреть" : "Send me the weekend photos later, I want to see them", cover);
+        });
+        yield return new Shot("dota", "dota", () =>
+        {
+            Pops.Dismiss(); Notifs.Close();
             Dota.Sample(new DotaLive("zuus", "Zeus", null, 7, 2, 11, 120, 8, 520, 610, 16, 1520, "radiant", 1300, "dire", 1310, true, 0, false, 21, 15));
         });
         yield return new Shot("dota-dead", "dota", () =>

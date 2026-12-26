@@ -30,6 +30,18 @@ jobs:
         with:
           dotnet-version: "10.0.x"
 
+      # the identity package that lets Ostrov read notifications (windows/package); makeappx comes with the Windows SDK
+      - name: Identity package
+        run: |
+          $mk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $mk) { Write-Error "makeappx.exe not found"; exit 1 }
+          $ver = (Select-Xml -Path windows/src/Ostrov/Ostrov.csproj -XPath "//Version").Node.InnerText
+          if ((Get-Content windows/package/AppxManifest.xml -Raw) -cnotmatch "Version=""$([regex]::Escape($ver)).0""") {
+            Write-Error "windows/package/AppxManifest.xml: Identity Version must be $ver.0 (the app's version)"; exit 1
+          }
+          & $mk.FullName pack /o /nv /d windows/package /p windows/src/Ostrov/Assets/identity.msix
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
       - name: Publish
         run: dotnet publish windows/src/Ostrov/Ostrov.csproj -c Release -o out
 
@@ -49,6 +61,7 @@ jobs:
           path: |
             shots/*.png
             shots/results.txt
+            shots/probe.txt
             shots/home/ostrov.log
           if-no-files-found: warn
 

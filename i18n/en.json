@@ -507,7 +507,32 @@
       "startText": "The island can start with Windows. Hotkeys open the player and the Control Center from any app.",
       "rightDesc": "The Control Center: volume, timer, weather, theme and settings",
       "gearDesc": "The gear in the Control Center, or click the Ostrov icon in the tray",
-      "again": "You can open this setup again: Settings → About."
+      "again": "You can open this setup again: Settings → About.",
+      "notifDesc": "A copy of Windows notifications in the island. Ostrov registers itself with Windows once",
+      "notifReady": "On",
+      "notifAfter": "After \"Done\" Ostrov restarts and Windows asks for permission"
+    },
+    "notif": {
+      "access": "Notification access",
+      "status": "Status",
+      "s_on": "Working: the island shows Windows notifications",
+      "s_ask": "One step left: Windows asks once",
+      "s_denied": "Access is denied. Allow it in Windows Settings: Privacy & security → Notifications",
+      "s_off": "Off. Ostrov registers itself with Windows and restarts",
+      "s_stale": "Ostrov moved to another folder or was updated: turn it on again",
+      "s_restart": "Almost there: restart Ostrov",
+      "s_unsupported": "Needs Windows 11: on Windows 10 an app without a digital signature can't read notifications",
+      "s_missing": "This build has no access package. Get Ostrov.exe from the releases page",
+      "s_error": "Didn't work: {e}",
+      "enable": "Turn on",
+      "allow": "Allow",
+      "restart": "Restart",
+      "openSettings": "Settings",
+      "disable": "Turn off",
+      "working": "One moment…",
+      "banners": "Windows banners",
+      "bannersDesc": "So a notification doesn't show up twice, turn the banners off in Windows Settings. The island shows it, and it stays in the notification center",
+      "footer": "Windows lets only apps with a package identity read notifications. Ostrov registers a tiny package for itself: just a name and an icon, the program stays in its folder. No admin rights needed. Remove it with \"Turn off\" or from Windows' list of apps."
     }
   }
 }

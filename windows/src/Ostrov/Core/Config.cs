@@ -36,7 +36,7 @@ public static class Config
       "modules": { "music": true, "lyrics": true, "notifications": true, "volumeOsd": true, "weather": true, "timer": true, "games": true },
       "effects": { "seasonal": "auto", "confetti": true, "eco": false },
       "weather": { "city": "", "lat": null, "lon": null, "units": "metric", "morningCard": true, "rainAlerts": true },
-      "notifications": { "timeout": 5, "blocklist": [] },
+      "notifications": { "timeout": 5, "gameDnd": true, "clickToFocus": true, "blocklist": [] },
       "sounds": { "enabled": true, "volume": 1 },
       "games": { "dota": true, "cs2": true, "port": 53742, "token": "" },
       "hotkeys": { "player": "Ctrl+Alt+M", "controlCenter": "Ctrl+Alt+Shift+M" }

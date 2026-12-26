@@ -24,6 +24,7 @@ public static class Pages
             case "appearance": Appearance(b, p); break;
             case "island": Island(b, p); break;
             case "music": Music(b, p); break;
+            case "notifications": Notifications(b, p, w); break;
             case "weather": WeatherPage(b, p); break;
             case "timer": Timer(b, p); break;
             case "games": Games(b, p); break;
@@ -102,6 +103,122 @@ public static class Pages
         b.Section(T("settings.music.lyrics"));
         b.Row(T("settings.music.lyricsOn"), T("settings.music.lyricsDesc"), Sw(p, "modules.lyrics"));
         b.Footer(T("settings.music.lyricsFooter"));
+    }
+
+    static void Notifications(Pb b, Painters p, SettingsWindow w)
+    {
+        b.Section(T("settings.pages.notifications"));
+        b.Row(T("settings.notif.on"), T("settings.notif.onDesc"), Sw(p, "modules.notifications"));
+
+        // access: the identity package, then Windows' own permission
+        b.Section(T("win.notif.access"));
+        var error = "";
+        var busy = false;
+        string State() => Identity.Has ? Notifs.Status : Identity.State();
+        var main = new SButton(p, "", primary: true) { Margin = new Thickness(0, 0, 8, 0) };
+        var off = new SButton(p, T("win.notif.disable"));
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        buttons.Children.Add(main); buttons.Children.Add(off);
+        main.Clicked = async () =>
+        {
+            if (busy) return;
+            switch (State())
+            {
+                case "off" or "stale" or "noIdentity":
+                    busy = true; main.Text = T("win.notif.working");
+                    error = await Identity.Register() ?? "";
+                    busy = false;
+                    if (error == "") App.Restart("--ask-notifications"); else p.Run();
+                    break;
+                case "restart": App.Restart("--ask-notifications"); break;
+                case "ask": await Notifs.Init(true); break;
+                case "denied": Notifs.OpenWindowsSettings("ms-settings:privacy-notifications"); break;
+                case "error": error = ""; await Notifs.Init(true); break;
+            }
+        };
+        off.Clicked = Identity.RemoveAndRestart;
+        p.Add(() =>
+        {
+            if (busy) return;
+            var s = State();
+            main.Text = T(s switch
+            {
+                "off" or "stale" or "noIdentity" => "win.notif.enable",
+                "restart" => "win.notif.restart",
+                "ask" or "error" => "win.notif.allow",
+                _ => "win.notif.openSettings",
+            });
+            main.Visibility = s is "on" or "missing" or "unsupported" ? Visibility.Collapsed : Visibility.Visible;
+            off.Visibility = s is "on" or "ask" or "denied" or "restart" or "stale" or "error" ? Visibility.Visible : Visibility.Collapsed;
+        });
+        var mark = new TextBlock { FontFamily = Theme.Icons, FontSize = 20, VerticalAlignment = VerticalAlignment.Center };
+        p.Add(() =>
+        {
+            var good = State() == "on";
+            mark.Text = good ? "\ue184" : "\ue4e0";
+            mark.Foreground = Theme.Brush(good ? Theme.Green : Theme.Orange);
+        });
+        b.StatusRow(T("win.notif.status"), () =>
+        {
+            if (error != "") return I18n.Tr("win.notif.s_error", ("e", error));
+            var s = State();
+            if (s == "noIdentity") s = "off";
+            return s == "error" ? I18n.Tr("win.notif.s_error", ("e", Notifs.Error)) : T("win.notif.s_" + s);
+        }, mark);
+        b.Row("", null, buttons);
+        b.Row(T("win.notif.banners"), T("win.notif.bannersDesc"),
+            new SButton(p, T("win.notif.openSettings")) { Clicked = () => Notifs.OpenWindowsSettings() });
+        b.Footer(T("win.notif.footer"));
+
+        b.Section(T("settings.notif.look"));
+        b.Row(T("settings.notif.click"), null, Sw(p, "notifications.clickToFocus"));
+        b.Row(T("settings.notif.game"), T("settings.notif.gameDesc"), Sw(p, "notifications.gameDnd"));
+        b.Row(T("settings.notif.timeout"), null, new SSlider(p, 2, 15, 1, () => Config.Num("notifications.timeout", 5),
+            v => Config.Set("notifications.timeout", Math.Round(v)), v => I18n.Tr("settings.notif.seconds", ("n", Math.Round(v)))));
+        b.Row(T("settings.notif.sample"), null, new SButton(p, T("settings.notif.sampleBtn"), glyph: "\ue3d0")
+        {
+            Clicked = () => Notifs.Sample(T("settings.notif.sampleTitle"), T("settings.notif.sampleBody"), SettingsWindow.AppIcon())
+        });
+
+        // block list: the apps whose notifications stay out of the island
+        b.Section(T("settings.notif.block"));
+        var block = (Config.Node("notifications.blocklist") as System.Text.Json.Nodes.JsonArray)?
+            .Select(x => x?.ToString() ?? "").Where(s => s != "").ToList() ?? new();
+        void Save(System.Collections.Generic.IEnumerable<string> list)
+        {
+            Config.Set("notifications.blocklist", new System.Text.Json.Nodes.JsonArray(
+                list.Distinct(StringComparer.OrdinalIgnoreCase).Select(s => (System.Text.Json.Nodes.JsonNode?)s).ToArray()));
+            w.Go("notifications", keepScroll: true);
+        }
+        var chips = new WrapPanel();
+        if (block.Count == 0) chips.Children.Add(S.Text(T("settings.notif.blockEmpty"), 13, dim: true));
+        foreach (var app in block)
+        {
+            var a = app;
+            chips.Children.Add(new SButton(p, a, glyph: "\ue4f6") { Margin = new Thickness(0, 4, 8, 4), Clicked = () => Save(block.Where(x => x != a)) });
+        }
+        b.Block(chips);
+        var field = new SField(p, T("settings.notif.blockAdd"), 220);
+        var add = new SButton(p, T("settings.notif.blockBtn")) { Margin = new Thickness(8, 0, 0, 0) };
+        void Add() { var s = field.Box.Text.Trim(); if (s != "") Save(block.Append(s)); }
+        add.Clicked = Add;
+        field.Box.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Add(); };
+        var adder = new StackPanel { Orientation = Orientation.Horizontal };
+        adder.Children.Add(field); adder.Children.Add(add);
+        b.Block(adder);
+        var recent = Notifs.RecentApps.Where(a => !block.Contains(a, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (recent.Count > 0)
+        {
+            var row = new WrapPanel();
+            row.Children.Add(new TextBlock { Text = T("settings.notif.recent"), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0), Foreground = Theme.Brush(Theme.Dim) });
+            foreach (var app in recent)
+            {
+                var a = app;
+                row.Children.Add(new SButton(p, a, glyph: "\ue3d4") { Margin = new Thickness(0, 4, 8, 4), Clicked = () => Save(block.Append(a)) });
+            }
+            b.Block(row);
+        }
+        b.Footer(T("settings.notif.blockFooter"));
     }
 
     static void WeatherPage(Pb b, Painters p)

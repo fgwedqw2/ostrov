@@ -27,6 +27,8 @@ public static class Store
     public static double Num(string key, double fallback = 0) =>
         Config.AsNumber(Data[key]) ?? fallback;
 
+    public static JsonNode? Node(string key) => Data[key];
+
     public static void Set(string key, JsonNode? value)
     {
         Data[key] = value;
