@@ -47,7 +47,8 @@ public static class Theme
     public static readonly FontFamily Font = new(FontBase, "./Assets/Fonts/#Inter");
     public static readonly FontFamily Display = new(FontBase, "./Assets/Fonts/#Inter Display");
     public static readonly FontFamily Icons = new(FontBase, "./Assets/Fonts/#Phosphor-Fill");
-    public static readonly FontFamily IconsBold = new(FontBase, "./Assets/Fonts/#Phosphor-Bold");
+    // DirectWrite reads "Phosphor-Bold" as family "Phosphor", face "Bold": ask for both names
+    public static readonly FontFamily IconsBold = new(FontBase, "./Assets/Fonts/#Phosphor-Bold, ./Assets/Fonts/#Phosphor");
 
     public static void Load()
     {

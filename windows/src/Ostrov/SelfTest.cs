@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
@@ -26,6 +27,16 @@ public static class SelfTest
         {
             Directory.CreateDirectory(dir);
             Levels.SamplePeak = () => 0.8;
+            Store.Set("weatherShownDay", DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));   // no morning card in the shots
+            // which font families Windows sees in the app, and whether the icon fonts have their glyphs
+            foreach (var fam in Fonts.GetFontFamilies(new Uri("pack://application:,,,/"), "./Assets/Fonts/"))
+                results.Add("font " + string.Join("/", fam.FamilyNames.Values));
+            foreach (var (name, fam) in new[] { ("Icons", Theme.Icons), ("IconsBold", Theme.IconsBold), ("Font", Theme.Font), ("Display", Theme.Display) })
+            {
+                var has = fam.GetTypefaces().Any(tf => tf.TryGetGlyphTypeface(out var gt) && gt.CharacterToGlyphMap.ContainsKey(name.StartsWith("Icons") ? 0xe4f6 : 'A'));
+                ok &= has;
+                results.Add((has ? "ok   " : "FAIL ") + "glyphs " + name);
+            }
             var cover = SampleCover();
             await Task.Delay(800);
             foreach (var lang in new[] { "ru", "en" })

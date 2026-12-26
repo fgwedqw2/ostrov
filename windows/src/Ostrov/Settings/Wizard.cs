@@ -167,8 +167,8 @@ public sealed class Wizard : Window
         var tips = new[]
         {
             ("\ue7c8", I18n.Tr("welcome.done.hover"), I18n.Tr("welcome.done.hoverDesc")),
-            ("\ue270", I18n.Tr("welcome.done.right"), I18n.Tr("win.welcome.rightDesc")),
-            ("\ue6c8", I18n.Tr("welcome.done.gear"), I18n.Tr("win.welcome.gearDesc")),
+            ("\ue332", I18n.Tr("welcome.done.right"), I18n.Tr("win.welcome.rightDesc")),
+            ("\ue270", I18n.Tr("welcome.done.gear"), I18n.Tr("win.welcome.gearDesc")),
         };
         foreach (var (icon, title, desc) in tips)
         {
