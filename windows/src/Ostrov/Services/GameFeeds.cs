@@ -38,7 +38,7 @@ static class J
     public static double Num(JsonNode? n, string key, double fallback = 0)
     {
         if (n?[key] is not JsonValue v) return fallback;
-        if (v.TryGetValue<double>(out var d)) return d;
+        if (Config.AsNumber(v) is double d) return d;
         if (v.TryGetValue<string>(out var s) && double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out d)) return d;
         if (v.TryGetValue<bool>(out var b)) return b ? 1 : 0;
         return fallback;

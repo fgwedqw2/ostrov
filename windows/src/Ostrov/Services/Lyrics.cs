@@ -212,7 +212,7 @@ public static class Lyrics
             var sid = saved["id"] is JsonValue v && v.TryGetValue<long>(out var x) ? x : -1;
             var j = cands.FindIndex(c => c.Id == sid);
             if (j >= 0) i = j;
-            Offset = saved["off"] is JsonValue o && o.TryGetValue<double>(out var off) ? off : 0;
+            Offset = Config.AsNumber(saved["off"]) ?? 0;
         }
         Apply(i);
     }

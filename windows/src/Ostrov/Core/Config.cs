@@ -127,15 +127,19 @@ public static class Config
         var n = Node(path);
         return n is JsonValue v && v.TryGetValue<string>(out var s) ? s : fallback;
     }
-    public static double Num(string path, double fallback = 0)
+    public static double Num(string path, double fallback = 0) => NumOrNull(path) ?? fallback;
+    public static double? NumOrNull(string path) => AsNumber(Node(path));
+
+    /// <summary>A number however it got there: read from the file (double) or set in code (int, long...).</summary>
+    public static double? AsNumber(JsonNode? n)
     {
-        var n = Node(path);
-        return n is JsonValue v && v.TryGetValue<double>(out var d) ? d : fallback;
-    }
-    public static double? NumOrNull(string path)
-    {
-        var n = Node(path);
-        return n is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
+        if (n is not JsonValue v) return null;
+        if (v.TryGetValue<double>(out var d)) return d;
+        if (v.TryGetValue<int>(out var i)) return i;
+        if (v.TryGetValue<long>(out var l)) return l;
+        if (v.TryGetValue<float>(out var f)) return f;
+        if (v.TryGetValue<decimal>(out var m)) return (double)m;
+        return null;
     }
     public static bool Bool(string path, bool fallback = false)
     {

@@ -78,6 +78,13 @@ public abstract class LineView : PageView
         return g;
     }
 
+    static void Invalidate(UIElement e)
+    {
+        e.InvalidateMeasure();
+        if (e is Panel p) foreach (UIElement c in p.Children) Invalidate(c);
+        else if (e is Decorator d && d.Child != null) Invalidate(d.Child);
+    }
+
     /// <summary>Lay the row out after its texts changed: 9 px between visible items.</summary>
     protected void Arrange()
     {
@@ -88,6 +95,8 @@ public abstract class LineView : PageView
             fe.Margin = new Thickness(first || fe.Visibility != Visibility.Visible ? 0 : 9, 0, 0, 0);
             if (fe.Visibility == Visibility.Visible) first = false;
         }
+        // a text change only marks its own TextBlock: without this the panels answer with last time's size
+        Invalidate(Row);
         Row.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         rowW = Math.Ceiling(Row.DesiredSize.Width);
         Width = WantW;

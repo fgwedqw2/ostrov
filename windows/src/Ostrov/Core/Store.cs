@@ -25,7 +25,7 @@ public static class Store
         Data[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : fallback;
 
     public static double Num(string key, double fallback = 0) =>
-        Data[key] is JsonValue v && v.TryGetValue<double>(out var d) ? d : fallback;
+        Config.AsNumber(Data[key]) ?? fallback;
 
     public static void Set(string key, JsonNode? value)
     {
