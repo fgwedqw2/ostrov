@@ -9,6 +9,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Hyprland-only-58E1FF?style=flat-square&logo=hyprland&logoColor=white" alt="Hyprland">
   <img src="https://img.shields.io/badge/Quickshell-0.3%2B-8f6bff?style=flat-square" alt="Quickshell 0.3+">
+  <img src="https://img.shields.io/badge/Windows-beta-0078D4?style=flat-square" alt="Windows: beta">
   <img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="GPL-3.0">
   <img src="https://img.shields.io/badge/status-work_in_progress-orange?style=flat-square" alt="work in progress">
 </p>
@@ -109,7 +110,9 @@ Everything is set up in a settings window: theme, what to show, where notificati
 - A timer and a stopwatch with short sounds. Start them from the Control Center or with `ostrov call timer 5`.
 
 ### 🎮 Games
-- Dota 2 via Game State Integration: hero, K/D/A, game time, Roshan and Aegis timers, the match result and your score for the day. Ostrov writes the integration file itself.
+- Dota 2 via Game State Integration: hero, K/D/A, game time, Roshan and Aegis timers, the match result and your score for the day.
+- Counter-Strike 2 the same way: side, score, K/D/A, money during buy time, health, the bomb timer, round and match results, your score for the day.
+- Ostrov writes the integration files for both games itself, into every Steam library it finds.
 - Confetti after a win.
 - The island hides behind fullscreen windows and in game mode.
 
@@ -194,11 +197,31 @@ No blur rules needed: Ostrov sets them through `hyprctl` and puts them back afte
 
 Settings live in `~/.config/ostrov/config.json`. You can edit the file by hand; Ostrov picks up the changes live.
 
+## Windows
+
+There is a separate version for Windows 10 (2004+) and Windows 11, in beta. It is a single `Ostrov.exe` with no installer: download it from the [releases page](https://github.com/fgwedqw2/ostrov/releases) and run it. A short setup opens on the first start.
+
+What it does: music from any player with the cover and lyrics, a volume bar, weather, a timer, the Control Center, notifications, Dota 2 and CS2. Right-click the island for the Control Center; the tray icon opens the settings. Default hotkeys: `Ctrl+Alt+M` (player) and `Ctrl+Alt+Shift+M` (Control Center).
+
+> [!NOTE]
+> The exe isn't signed, so on the first start Windows SmartScreen warns about an unknown publisher. Click "More info" → "Run anyway". Every build is made by GitHub Actions from this repository, and the release lists its SHA-256.
+
+**Notifications** need Windows 11. Windows lets only apps with a package identity read notifications, so Ostrov registers a tiny package for itself once: just a name and an icon, no admin rights needed. Turn it on in the settings ("Notifications") or in the first-run setup. So a notification doesn't show up twice, turn off Windows banners for those apps: the island shows them.
+
+| | |
+|---|---|
+| Settings | `%APPDATA%\Ostrov\config.json`, the same format as on Linux |
+| Log | `%LOCALAPPDATA%\Ostrov\ostrov.log` |
+| Commands | `Ostrov.exe --call toggle`, `--call timer 5`, `--call settings music`, `--call quit` |
+| Uninstall | turn autostart off in the settings and delete the exe. If you turned notifications on, press "Turn off" on their page or remove "Ostrov" from Windows' list of apps |
+| Build it yourself | .NET 10 SDK: `dotnet publish windows/src/Ostrov -c Release -o out` |
+
 ## Privacy
 
-Ostrov goes online in two cases only:
+Ostrov goes online only in these cases:
 - **Weather:** coordinates go to Open-Meteo, plus the city name when you search for one.
 - **Lyrics:** the cleaned track title and artist go to lrclib.
+- **Dota 2:** the hero picture comes from Valve's CDN; the request carries only the hero's name.
 
 Nothing else leaves your machine. No analytics, no telemetry.
 
