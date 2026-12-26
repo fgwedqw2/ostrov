@@ -20,9 +20,10 @@ namespace Ostrov.Services;
 public static class Identity
 {
     public const string Name = "Ostrov";
-    // The OID marks an unsigned package. Windows' manifest reader takes it only with the value quoted.
+    // The OID marks an unsigned package. The package says OID...=1 (makeappx refuses quotes), the
+    // exe's <msix> element says OID...="1" (Windows' side-by-side reader refuses it without): the same name.
     public const string Oid = "OID.2.25.311729368913984317654407730594956997722";
-    public const string Publisher = "CN=Ostrov, " + Oid + "=\"1\"";
+    public const string Publisher = "CN=Ostrov, " + Oid + "=1";
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     static extern int GetCurrentPackageFullName(ref int length, StringBuilder? name);

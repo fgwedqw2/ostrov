@@ -110,6 +110,8 @@ public static class SelfTest
         Info("register: " + (error ?? "ok"));
         if (error != null) return good;
         Check(Identity.State() == "restart", "registered for this folder (state " + Identity.State() + ")");
+        var reg = Identity.Registered();
+        if (reg != null) Info($"registered {reg.Id.FullName}, publisher {reg.Id.Publisher}");
         var file = Path.Combine(dir, "probe.txt");
         try
         {
