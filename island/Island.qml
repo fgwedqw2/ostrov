@@ -57,8 +57,10 @@ PanelWindow {
         : Notifs.current ? "notif"
         : osd ? "osd"
         : Dota.result ? "dotaend"
+        : Cs2.result ? "cs2end"
         : Pops.active ? "pop"
         : Dota.live ? "dota"
+        : Cs2.live ? "cs2"
         : Weather.ok && (wxShow || (hoverOpen && !Music.hasMusic)) ? "weather"
         : peek && Music.hasMusic ? "peek"
         : Music.hasMusic ? "compact"
@@ -71,15 +73,21 @@ PanelWindow {
             Theme.play(Dota.result?.win ? "chime" : "pop");
             if (Dota.result?.win && Config.v.effects.confetti && !Theme.eco) confettiDelay.restart();
         }
+        if (mode === "cs2end") {
+            Cs2.showResult();
+            Theme.play(Cs2.result?.win ? "chime" : "pop");
+            if (Cs2.result?.win && Config.v.effects.confetti && !Theme.eco) confettiDelay.restart();
+        }
         if (mode === "pop") Theme.play("chime", 0.28);
         if (mode === "idle" || mode === "compact") Weather.maybeMorning();
         if (mode !== "hidden") Notifs.releaseHeld();
-        else Dota.pauseResult();
+        else { Dota.pauseResult(); Cs2.pauseResult(); }
     }
     // what the services should keep fresh while it is on screen
     Binding { target: Music; property: "barsWanted"; value: win.mode === "compact" || win.mode === "peek" || win.mode === "player" }
     Binding { target: Music; property: "positionWanted"; value: win.mode === "player" }
     Binding { target: Dota; property: "ticking"; value: win.mode === "dota" }
+    Binding { target: Cs2; property: "ticking"; value: win.mode === "cs2" }
 
     Connections {
         target: Music
@@ -130,6 +138,8 @@ PanelWindow {
         case "osd": return 300;
         case "dota": return dotaView.wantW;
         case "dotaend": return 404;
+        case "cs2": return cs2View.wantW;
+        case "cs2end": return 404;
         case "pop": return popView.wantW;
         case "compact": return compactView.wantW;
         case "weather": return 404;
@@ -146,12 +156,13 @@ PanelWindow {
         case "notif": return 78;
         case "osd": return 34;
         case "dotaend": return 132;
+        case "cs2end": return 132;
         case "pop": return 50;
         case "weather": return 160;
         default: return 30;
         }
     }
-    readonly property bool bigPage: mode === "player" || mode === "timerdone" || mode === "dotaend" || mode === "weather"
+    readonly property bool bigPage: mode === "player" || mode === "timerdone" || mode === "dotaend" || mode === "cs2end" || mode === "weather"
 
     // ------------------------------------------------------------------ input
     function collapse() { pinned = false; hoverOpen = false; hoverBlocked = hov.hovered; }
@@ -161,6 +172,7 @@ PanelWindow {
         switch (mode) {
         case "notif": Notifs.activate(); return;
         case "dotaend": Dota.result = null; return;
+        case "cs2end": Cs2.result = null; return;
         case "weather": wxShow = false; collapse(); return;
         case "pop": Pops.dismiss(); return;
         case "timerdone": return;
@@ -174,7 +186,7 @@ PanelWindow {
     Timer {
         id: hoverIn; interval: 280
         onTriggered: if (hov.hovered && Config.v.behavior.hoverExpand && !win.hoverBlocked
-                         && ["notif", "timer", "timerdone", "dotaend", "pop"].indexOf(win.mode) < 0) win.hoverOpen = true
+                         && ["notif", "timer", "timerdone", "dotaend", "cs2end", "pop"].indexOf(win.mode) < 0) win.hoverOpen = true
     }
     Timer {
         id: hoverOut; interval: 420
@@ -349,7 +361,7 @@ PanelWindow {
             clip: true
             anchors.fill: parent
             radius: pill.radius
-            readonly property bool solid: ["player", "notif", "peek", "dotaend", "weather"].indexOf(win.mode) >= 0
+            readonly property bool solid: ["player", "notif", "peek", "dotaend", "cs2end", "weather"].indexOf(win.mode) >= 0
             color: Theme.alpha(Theme.bg, solid ? Math.max(Theme.opacity, 0.5) : Theme.opacity)
             Behavior on color { ColorAnimation { duration: 260 } }
 
@@ -371,9 +383,9 @@ PanelWindow {
                 id: toneWash
                 anchors.fill: parent
                 radius: pill.radius
-                opacity: win.mode === "dotaend" || win.mode === "pop" ? 1 : 0
+                opacity: win.mode === "dotaend" || win.mode === "cs2end" || win.mode === "pop" ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
-                readonly property color tone: win.mode === "pop" ? popView.tone : resultView.tone
+                readonly property color tone: win.mode === "pop" ? popView.tone : win.mode === "cs2end" ? cs2Result.tone : resultView.tone
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.alpha(toneWash.tone, 0.26) }
@@ -398,8 +410,10 @@ PanelWindow {
             PlayerView { island: win; anchors.horizontalCenter: parent.horizontalCenter }
             VolumeView { island: win; anchors.horizontalCenter: parent.horizontalCenter }
             DotaLiveView { id: dotaView; island: win; anchors.horizontalCenter: parent.horizontalCenter }
+            Cs2LiveView { id: cs2View; island: win; anchors.horizontalCenter: parent.horizontalCenter }
             PopView { id: popView; island: win; anchors.horizontalCenter: parent.horizontalCenter }
             DotaResultView { id: resultView; island: win; anchors.horizontalCenter: parent.horizontalCenter }
+            Cs2ResultView { id: cs2Result; island: win; anchors.horizontalCenter: parent.horizontalCenter }
             TimerView { island: win; anchors.horizontalCenter: parent.horizontalCenter }
             TimerDoneView { island: win; anchors.horizontalCenter: parent.horizontalCenter }
             NotifView { island: win; anchors.horizontalCenter: parent.horizontalCenter }

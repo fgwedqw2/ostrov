@@ -41,7 +41,7 @@ supervise() {
   done
 }
 start() { running || { setsid bash "$SELF" _supervise "$DIR" </dev/null >/dev/null 2>&1 & }; }
-stop()  { pkill -u "$(id -u)" -f "$SUP"; pkill -u "$(id -u)" -f "$PAT"; pkill -u "$(id -u)" -f "$DIR/tools/dota-gsi.py"; }
+stop()  { pkill -u "$(id -u)" -f "$SUP"; pkill -u "$(id -u)" -f "$PAT"; pkill -u "$(id -u)" -f "$DIR/tools/gsi.py"; pkill -u "$(id -u)" -f "$DIR/tools/dota-gsi.py"; }
 
 case "${1:-start}" in
   _supervise) supervise ;;

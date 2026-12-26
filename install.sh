@@ -66,7 +66,7 @@ if [ "$MODE" = uninstall ]; then
   step "Удаляю Ostrov" "Removing Ostrov"
   if is_ostrov "$ROOT"; then
     "$ROOT/bin/ostrov" stop >/dev/null 2>&1
-    "$ROOT/tools/dota-setup.sh" --remove 2>/dev/null | grep -q '^removed' && ok "Файл интеграции Dota 2 удалён" "Dota 2 integration file removed"
+    "$ROOT/tools/gsi-setup.sh" --remove 2>/dev/null | grep -q '^removed' && ok "Файлы интеграции Dota 2 и CS2 удалены" "Dota 2 and CS2 integration files removed"
     if "$ROOT/tools/hypr-setup.sh" status >/dev/null 2>&1; then
       "$ROOT/tools/hypr-setup.sh" remove >/dev/null && ok "Блок Ostrov убран из конфига Hyprland (бэкап: *.before-ostrov)" \
                                                          "Ostrov's block removed from the Hyprland config (backup: *.before-ostrov)"

@@ -23,7 +23,7 @@ public sealed class SettingsWindow : Window
     public static readonly (string id, string icon)[] PageList =
     {
         ("general", "\ue270"), ("appearance", "\ue6c8"), ("island", "\ue7c8"), ("music", "\ue340"),
-        ("weather", "\ue540"), ("timer", "\ue492"), ("about", "\ue2ce"),
+        ("weather", "\ue540"), ("timer", "\ue492"), ("games", "\ue26e"), ("about", "\ue2ce"),
     };
 
     readonly Painters painters = new();
@@ -64,7 +64,15 @@ public sealed class SettingsWindow : Window
         Theme.Changed += painters.Run;
         I18n.Changed += Rebuild;
         Hotkeys.Changed += Rebuild;
-        Closed += (_, _) => { Config.Changed -= OnConfig; Theme.Changed -= painters.Run; I18n.Changed -= Rebuild; Hotkeys.Changed -= Rebuild; };
+        // game status lines follow the listener and the matches without rebuilding the page
+        Gsi.Changed += painters.Run;
+        Dota.Changed += LiveStatus;
+        Cs2.Changed += LiveStatus;
+        Closed += (_, _) =>
+        {
+            Config.Changed -= OnConfig; Theme.Changed -= painters.Run; I18n.Changed -= Rebuild; Hotkeys.Changed -= Rebuild;
+            Gsi.Changed -= painters.Run; Dota.Changed -= LiveStatus; Cs2.Changed -= LiveStatus;
+        };
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && Keyboard.FocusedElement is not HotkeyBox) Close(); };
     }
 
@@ -76,6 +84,14 @@ public sealed class SettingsWindow : Window
     }
 
     void Rebuild() => Go(current, keepScroll: true);
+
+    bool wasLive;
+    void LiveStatus()
+    {
+        var live = Dota.Live || Cs2.Live;
+        if (live != wasLive && current == "games") painters.Run();
+        wasLive = live;
+    }
 
     public void Go(string page, bool keepScroll = false)
     {
@@ -192,6 +208,15 @@ public sealed class Pb
         var line = new Border { Height = 1 };
         p.Add(() => line.Background = Theme.Brush(Theme.Alpha(Theme.Text, 0.07)));
         group.Children.Add(line);
+    }
+
+    /// <summary>A row whose description changes (a status line), repainted with the theme.</summary>
+    public void StatusRow(string title, Func<string> desc, UIElement? control)
+    {
+        Row(title, " ", control);
+        var g = (Grid)group!.Children[^1];
+        var d = (TextBlock)((StackPanel)g.Children[0]).Children[1];
+        p.Add(() => d.Text = desc());
     }
 
     public void Row(string title, string? desc, UIElement? control)

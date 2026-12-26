@@ -85,6 +85,9 @@ public partial class App : Application
         }
         Lyrics.Start();
         Weather.Start();
+        Dota.Start();
+        Cs2.Start();
+        Gsi.Start();
         Audio.Start();
         Fullscreen.Start();
         _ = Media.Start();

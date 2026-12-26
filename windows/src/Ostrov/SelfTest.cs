@@ -37,6 +37,7 @@ public static class SelfTest
                 ok &= has;
                 results.Add((has ? "ok   " : "FAIL ") + "glyphs " + name);
             }
+            ok &= await GsiTest(dir, results);
             var cover = SampleCover();
             await Task.Delay(800);
             foreach (var lang in new[] { "ru", "en" })
@@ -54,6 +55,7 @@ public static class SelfTest
                     results.Add((good ? "ok   " : "FAIL ") + line + (good ? "" : $" (want {shot.Mode})"));
                 }
                 Timers.Stop(); Timers.Dismiss(); Pops.Dismiss();
+                Dota.Sample(null); Cs2.Sample(null);
                 island.ResetState();
                 await Windows(dir, lang, island, results);
             }
@@ -70,6 +72,73 @@ public static class SelfTest
     }
 
     sealed record Shot(string Name, string Mode, Action Setup);
+
+    // Game State Integration end to end on a real Windows: the GSI files go into a fake Steam
+    // (one game in Steam itself, one in a second library from libraryfolders.vdf), then posts
+    // go through the loopback listener like the games send them.
+    static async Task<bool> GsiTest(string dir, List<string> results)
+    {
+        var good = true;
+        void Check(bool cond, string what) { good &= cond; results.Add((cond ? "ok   " : "FAIL ") + "gsi " + what); }
+        var steam = Path.Combine(dir, "home", "steam");
+        var lib2 = Path.Combine(dir, "home", "library 2");
+        var dotaCfg = Path.Combine(steam, "steamapps", "common", "dota 2 beta", "game", "dota", "cfg");
+        var csCfg = Path.Combine(lib2, "steamapps", "common", "Counter-Strike Global Offensive", "game", "csgo", "cfg");
+        Directory.CreateDirectory(dotaCfg);
+        Directory.CreateDirectory(csCfg);
+        static string Esc(string s) => s.Replace("\\", "\\\\");
+        File.WriteAllText(Path.Combine(steam, "steamapps", "libraryfolders.vdf"),
+            $"\"libraryfolders\"\n{{\n\t\"0\"\n\t{{\n\t\t\"path\"\t\t\"{Esc(steam)}\"\n\t}}\n\t\"1\"\n\t{{\n\t\t\"path\"\t\t\"{Esc(lib2)}\"\n\t}}\n}}\n");
+        Environment.SetEnvironmentVariable("OSTROV_STEAM", steam);
+        Config.Set("games.port", 53799, save: false);
+        Dota.Start(); Cs2.Start();
+        Gsi.Start();
+        await Task.Delay(400);                             // the token is made, then the files are written
+        var dotaFile = Path.Combine(dotaCfg, "gamestate_integration", "gamestate_integration_ostrov.cfg");
+        var csFile = Path.Combine(csCfg, "gamestate_integration_ostrov.cfg");
+        var token = Gsi.Token;
+        Check(token.StartsWith("ostrov-") && token.Length == 31, "token made");
+        Check(Gsi.Installs["dota"] == 1 && Gsi.Installs["cs2"] == 1, $"installs dota={Gsi.Installs["dota"]} cs2={Gsi.Installs["cs2"]}");
+        Check(File.Exists(dotaFile) && File.ReadAllText(dotaFile).Contains(token) && File.ReadAllText(dotaFile).Contains("\"roshan\" \"1\""), "dota file");
+        Check(File.Exists(csFile) && File.ReadAllText(csFile).Contains("127.0.0.1:53799") && File.ReadAllText(csFile).Contains("player_match_stats"), "cs2 file");
+        Check(Gsi.Listening, "listening");
+
+        using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        async Task Post(string json)
+        {
+            using var r = await http.PostAsync("http://127.0.0.1:53799/", new System.Net.Http.StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+            await Task.Delay(150);
+        }
+        const string me = "76561190000000001";
+        string Cs(string phase, string rphase, int ct, int tt, string extra = "", string auth = "") =>
+            "{\"provider\":{\"appid\":730,\"steamid\":\"" + me + "\"},\"map\":{\"mode\":\"competitive\",\"name\":\"de_mirage\",\"phase\":\"" + phase
+            + "\",\"round\":" + (ct + tt) + ",\"team_ct\":{\"score\":" + ct + "},\"team_t\":{\"score\":" + tt + "}},\"round\":{\"phase\":\"" + rphase + "\"" + extra
+            + "},\"player\":{\"steamid\":\"" + me + "\",\"team\":\"CT\",\"state\":{\"health\":100,\"money\":4250},\"match_stats\":{\"kills\":20,\"assists\":3,\"deaths\":14,\"mvps\":4,\"score\":48}},"
+            + "\"auth\":{\"token\":\"" + (auth == "" ? token : auth) + "\"}}";
+        try
+        {
+            await Post(Cs("live", "live", 3, 2, auth: "ostrov-wrong"));
+            Check(Cs2.Match == null, "wrong token ignored");
+            await Post(Cs("live", "freezetime", 3, 2));
+            Check(Cs2.Live && Cs2.Match!.Us == 3 && Cs2.Match.Them == 2 && Cs2.Match.Money == 4250, "cs2 live");
+            await Post(Cs("live", "live", 3, 2, ",\"bomb\":\"planted\""));
+            Check(Cs2.BombLeft is > 35 and <= 40, $"bomb countdown {Cs2.BombLeft}");
+            Check(Pops.Current?.Title == I18n.Tr("cs2.planted"), "bomb pop");
+            await Post(Cs("gameover", "over", 13, 9));
+            Check(Cs2.Result is { Win: true, Us: 13, Them: 9, K: 20 } && Cs2.Today.Wins == 1, "cs2 result and today");
+            await Post(Cs("gameover", "over", 13, 9));
+            Check(File.ReadAllText(Path.Combine(Paths.Local, "cs2.json")).Split("de_mirage-").Length == 2, "one record per match");
+            await Post("{\"provider\":{\"appid\":570},\"map\":{\"matchid\":\"42\",\"game_state\":\"DOTA_GAMERULES_STATE_GAME_IN_PROGRESS\",\"clock_time\":600},"
+                + "\"player\":{\"kills\":3,\"deaths\":1,\"assists\":7,\"team_name\":\"radiant\"},\"hero\":{\"name\":\"npc_dota_hero_zuus\",\"level\":12,\"alive\":true},"
+                + "\"auth\":{\"token\":\"" + token + "\"}}");
+            Check(Dota.Live && Dota.Match!.Name == "Zeus" && Dota.Match.K == 3 && Dota.Match.Clock == 600, "dota live");
+        }
+        catch (Exception e) { Check(false, "posts: " + e.Message); }
+        Pops.Dismiss();
+        Cs2.DismissResult();
+        Dota.Sample(null); Cs2.Sample(null);
+        return good;
+    }
 
     // the Control Center, the settings pages and the setup, each saved as it looks on screen
     static async Task Windows(string dir, string lang, IslandWindow island, List<string> results)
@@ -89,7 +158,7 @@ public static class SelfTest
 
         SettingsWindow.Open("general");
         var sw = SettingsWindow.Current!;
-        foreach (var page in new[] { "general", "appearance", "weather", "timer", "about" })
+        foreach (var page in new[] { "general", "appearance", "weather", "timer", "games", "about" })
         {
             sw.Go(page);
             await Task.Delay(400);
@@ -177,6 +246,24 @@ public static class SelfTest
             Timers.Dismiss();
             Pops.Show("\ue1b8", Theme.Hex("#bfe6ff"), I18n.Tr("weather.snowSoon1"), I18n.Tr("weather.chance", ("p", 70)) + "  ·  " + Weather.Deg(-2));
         });
+        yield return new Shot("dota", "dota", () =>
+        {
+            Pops.Dismiss();
+            Dota.Sample(new DotaLive("zuus", "Zeus", null, 7, 2, 11, 120, 8, 520, 610, 16, 1520, "radiant", 1300, "dire", 1310, true, 0, false, 21, 15));
+        });
+        yield return new Shot("dota-dead", "dota", () =>
+            Dota.Sample(new DotaLive("zuus", "Zeus", null, 7, 3, 11, 120, 8, 520, 610, 16, 1640, "radiant", null, "", null, false, 23, false, 21, 17), respawn: 23));
+        yield return new Shot("dotaend", "dotaend", () =>
+            Dota.Sample(null, new DotaEnd("42", 0, true, 2312, "zuus", "Zeus", null, 12, 4, 19, 214, 11, 612, 703, 25, new Today(3, 2, 1))));
+        yield return new Shot("cs2", "cs2", () =>
+        {
+            Dota.Sample(null);
+            Cs2.Sample(new CsLive("de_mirage", "Mirage", "competitive", "CT", 7, 5, 14, 9, 3, 3, 38, "live", "freezetime", "", "", null, true, 64, 4250));
+        });
+        yield return new Shot("cs2-bomb", "cs2", () =>
+            Cs2.Sample(new CsLive("de_mirage", "Mirage", "competitive", "T", 7, 5, 15, 9, 3, 3, 40, "live", "live", "", "planted", Cs2.Now() + 31.5, true, 64, 900)));
+        yield return new Shot("cs2end", "cs2end", () =>
+            Cs2.Sample(null, new CsEnd("x", 0, 2290, "de_inferno", "Inferno", "competitive", "CT", 13, 9, 20, 14, 3, 4, 48, true, false, new Today(2, 2, 0))));
     }
 
     static BitmapSource SampleCover()

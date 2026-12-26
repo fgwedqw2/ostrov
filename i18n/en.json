@@ -102,6 +102,33 @@
     "radiant": "Radiant",
     "dire": "Dire"
   },
+  "cs2": {
+    "planted": "Bomb planted",
+    "boomIn": "explodes in {n} s",
+    "defused": "bomb defused",
+    "exploded": "bomb exploded",
+    "roundWon": "Round won",
+    "roundLost": "Round lost",
+    "sec": "s",
+    "warmup": "Warmup",
+    "halftime": "Switching sides",
+    "dead": "dead",
+    "win": "Victory",
+    "loss": "Defeat",
+    "draw": "Draw",
+    "over": "Match over",
+    "points": "Score",
+    "modes": {
+      "competitive": "Competitive",
+      "premier": "Premier",
+      "casual": "Casual",
+      "deathmatch": "Deathmatch",
+      "scrimcomp2v2": "Wingman",
+      "gungameprogressive": "Arms Race",
+      "training": "Training",
+      "custom": "Custom"
+    }
+  },
   "cc": {
     "output": "Sound output",
     "outputHint": "Sound output · {name}",
@@ -329,25 +356,33 @@
     },
     "games": {
       "on": "Games",
-      "onDesc": "The match in the island instead of music",
-      "dotaDesc": "Hero, K/D/A, clock, Roshan and Aegis timers, the result and today's record",
+      "onDesc": "The match in the island instead of music, while the game is minimised",
+      "dotaDesc": "Hero, K/D/A, clock, Roshan and Aegis timers, match result and today's record",
       "status": "Status",
       "noPython": "python3 is needed",
       "checking": "Checking…",
-      "notFound": "Dota 2 was not found in Steam",
-      "installed": [
-        "GSI file in {n} Dota folder",
-        "GSI file in {n} Dota folders"
-      ],
       "listening": "listening on port {port}",
       "live": "match on",
       "file": "Integration file",
-      "fileDesc": "gamestate_integration_ostrov.cfg in Dota 2's folder",
       "reinstall": "Write again",
       "remove": "Remove",
       "port": "Port",
-      "portDesc": "Local port Dota sends data to. Enter to apply",
-      "footer": "Restart Dota 2 after the first setup. The token is made automatically and kept in config.json."
+      "portDesc": "Local port the games send their data to. Enter applies",
+      "footer": "Restart the game after the first setup. The token is made automatically and kept in config.json. Nothing leaves your computer.",
+      "cs2Desc": "Score, K/D/A, buy time, health, bomb timer, round and match results, today's record",
+      "notFound_dota": "Dota 2 not found in Steam",
+      "notFound_cs2": "CS2 not found in Steam",
+      "installed_dota": [
+        "GSI file in {n} Dota folder",
+        "GSI file in {n} Dota folders"
+      ],
+      "installed_cs2": [
+        "GSI file in {n} CS2 folder",
+        "GSI file in {n} CS2 folders"
+      ],
+      "fileDesc_dota": "gamestate_integration_ostrov.cfg in the Dota 2 folder",
+      "fileDesc_cs2": "gamestate_integration_ostrov.cfg in the CS2 cfg folder",
+      "connection": "Connection"
     },
     "about": {
       "tagline": "A Dynamic Island for Hyprland",

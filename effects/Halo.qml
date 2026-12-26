@@ -52,7 +52,7 @@ PanelWindow {
     }
 
     readonly property bool garlandOn: Theme.newYear
-        && (island.mode === "idle" || island.mode === "compact" || island.mode === "dota")
+        && (island.mode === "idle" || island.mode === "compact" || island.mode === "dota" || island.mode === "cs2")
     property real phase: 0
     Timer {
         interval: 200; repeat: true

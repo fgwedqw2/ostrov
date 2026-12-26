@@ -1,6 +1,6 @@
 // Ostrov: a Dynamic Island for Hyprland.
 // Pages: clock and weather · track · player with lyrics · volume · notifications
-//        · timer · Dota 2 live match, pops and result.
+//        · timer · Dota 2 and Counter-Strike 2 live match, pops and result.
 // Run with bin/ostrov (or: quickshell -p <this folder>). Settings: ~/.config/ostrov/config.json
 //@ pragma UseQApplication
 import QtQuick
@@ -56,7 +56,7 @@ ShellRoot {
     }
 
     // services that nothing on screen reads at start still have to run
-    readonly property var keep: [Deps, Display, Notifs, Dota, Weather, Timers]
+    readonly property var keep: [Deps, Display, Notifs, Gsi, Dota, Cs2, Weather, Timers]
     Connections {
         target: App
         function onReadyChanged() { console.info("ostrov", App.version, "on", Hypr.screen?.name ?? "?", "lang", I18n.lang, "theme", Theme.source); }

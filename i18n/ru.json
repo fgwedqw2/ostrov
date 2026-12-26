@@ -103,6 +103,33 @@
     "radiant": "Свет",
     "dire": "Тьма"
   },
+  "cs2": {
+    "planted": "Бомба заложена",
+    "boomIn": "взрыв через {n} с",
+    "defused": "бомба обезврежена",
+    "exploded": "бомба взорвалась",
+    "roundWon": "Раунд ваш",
+    "roundLost": "Раунд проигран",
+    "sec": "с",
+    "warmup": "Разминка",
+    "halftime": "Смена сторон",
+    "dead": "убит",
+    "win": "Победа",
+    "loss": "Поражение",
+    "draw": "Ничья",
+    "over": "Матч окончен",
+    "points": "Очки",
+    "modes": {
+      "competitive": "Соревновательный",
+      "premier": "Премьер",
+      "casual": "Обычный",
+      "deathmatch": "Бой насмерть",
+      "scrimcomp2v2": "Напарники",
+      "gungameprogressive": "Гонка вооружений",
+      "training": "Тренировка",
+      "custom": "Свой сервер"
+    }
+  },
   "cc": {
     "output": "Вывод звука",
     "outputHint": "Вывод звука · {name}",
@@ -330,26 +357,35 @@
     },
     "games": {
       "on": "Игры",
-      "onDesc": "Матч в острове вместо музыки",
+      "onDesc": "Матч в острове вместо музыки, когда ты свернул игру",
       "dotaDesc": "Герой, K/D/A, время, таймеры Рошана и Аегиса, итог матча и счёт за день",
       "status": "Состояние",
       "noPython": "Нужен python3",
       "checking": "Проверяю…",
-      "notFound": "Dota 2 не найдена в Steam",
-      "installed": [
+      "listening": "слушаю порт {port}",
+      "live": "идёт матч",
+      "file": "Файл интеграции",
+      "reinstall": "Записать заново",
+      "remove": "Удалить",
+      "port": "Порт",
+      "portDesc": "Локальный порт, на который игры шлют данные. Enter — применить",
+      "footer": "После первой установки перезапусти игру. Токен создаётся сам и хранится в config.json. Данные не уходят с компьютера.",
+      "cs2Desc": "Счёт, K/D/A, закупка, здоровье, таймер бомбы, итог раунда и матча, счёт за день",
+      "notFound_dota": "Dota 2 не найдена в Steam",
+      "notFound_cs2": "CS2 не найдена в Steam",
+      "installed_dota": [
         "Файл GSI в {n} папке Dota",
         "Файл GSI в {n} папках Dota",
         "Файл GSI в {n} папках Dota"
       ],
-      "listening": "слушаю порт {port}",
-      "live": "идёт матч",
-      "file": "Файл интеграции",
-      "fileDesc": "gamestate_integration_ostrov.cfg в папке Dota 2",
-      "reinstall": "Записать заново",
-      "remove": "Удалить",
-      "port": "Порт",
-      "portDesc": "Локальный порт, на который Dota шлёт данные. Enter — применить",
-      "footer": "После первой установки перезапусти Dota 2. Токен создаётся сам и хранится в config.json."
+      "installed_cs2": [
+        "Файл GSI в {n} папке CS2",
+        "Файл GSI в {n} папках CS2",
+        "Файл GSI в {n} папках CS2"
+      ],
+      "fileDesc_dota": "gamestate_integration_ostrov.cfg в папке Dota 2",
+      "fileDesc_cs2": "gamestate_integration_ostrov.cfg в папке cfg у CS2",
+      "connection": "Подключение"
     },
     "about": {
       "tagline": "Динамический остров для Hyprland",

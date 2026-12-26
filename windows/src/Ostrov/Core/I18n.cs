@@ -46,11 +46,26 @@ public static class I18n
         JsonNode? n = root;
         foreach (var part in key.Split('.'))
             if (n is not JsonObject o || !o.TryGetPropertyValue(part, out n)) return null;
+        if (n is JsonArray arr && arr.Count > 0)
+        {
+            // plural forms ["one", "few", "many"] (English: ["one", "many"]), chosen by the "n" argument
+            var count = pluralN;
+            var i = (long)Math.Abs(Math.Floor(count));
+            var idx = Lang != "ru" || arr.Count < 3
+                ? (Math.Abs(count - 1) < 1e-9 ? 0 : 1)
+                : i % 10 == 1 && i % 100 != 11 ? 0 : i % 10 is >= 2 and <= 4 && (i % 100 < 10 || i % 100 >= 20) ? 1 : 2;
+            n = arr[Math.Min(idx, arr.Count - 1)];
+        }
         return n is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
     }
 
+    [ThreadStatic] static double pluralN;
+
     public static string Tr(string key, params (string name, object value)[] args)
     {
+        pluralN = 0;
+        foreach (var (name, value) in args)
+            if (name == "n") try { pluralN = Convert.ToDouble(value, CultureInfo.InvariantCulture); } catch { }
         var s = Find(Lang == "ru" ? ru : en, key) ?? Find(en, key) ?? key;
         foreach (var (name, value) in args) s = s.Replace("{" + name + "}", Convert.ToString(value, CultureInfo.CurrentCulture));
         return s;

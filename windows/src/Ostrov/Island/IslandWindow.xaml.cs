@@ -29,6 +29,10 @@ public partial class IslandWindow : Window
     readonly TimerPage timerPage = new();
     readonly TimerDonePage timerDonePage = new();
     readonly PopPage popPage = new();
+    readonly DotaLivePage dotaLive = new();
+    readonly DotaEndPage dotaEnd = new();
+    readonly Cs2LivePage csLive = new();
+    readonly Cs2EndPage csEnd = new();
     PageView[] views = Array.Empty<PageView>();
 
     // the timer's small round bubble next to the capsule while it runs
@@ -63,6 +67,7 @@ public partial class IslandWindow : Window
     readonly DispatcherTimer hoverOut = new() { Interval = TimeSpan.FromMilliseconds(420) };
     readonly DispatcherTimer tick = new(DispatcherPriority.Render);
     readonly DispatcherTimer wxTimer = new() { Interval = TimeSpan.FromSeconds(7) };
+    readonly DispatcherTimer gameTick = new() { Interval = TimeSpan.FromMilliseconds(500) };   // respawn / bomb countdowns
     IntPtr hwnd;
 
     public IslandWindow()
@@ -76,7 +81,7 @@ public partial class IslandWindow : Window
         wash.GradientStops.Add(new GradientStop(Colors.Transparent, 1));
         Wash.Background = wash;
 
-        views = new PageView[] { compact, peekPage, player, osdPage, weatherPage, timerPage, timerDonePage, popPage };
+        views = new PageView[] { compact, peekPage, player, osdPage, weatherPage, timerPage, timerDonePage, popPage, dotaLive, dotaEnd, csLive, csEnd };
         foreach (var pv in views) Pages.Children.Add(pv);
         pages["idle"] = new Page(IdlePage, IdleWidth, () => 30);
         pages["compact"] = new Page(compact, () => compact.WantW, () => 30);
@@ -87,6 +92,10 @@ public partial class IslandWindow : Window
         pages["timer"] = new Page(timerPage, () => 316, () => 66);
         pages["timerdone"] = new Page(timerDonePage, () => 384, () => 128, Big: true);
         pages["pop"] = new Page(popPage, () => popPage.WantW, () => 50);
+        pages["dota"] = new Page(dotaLive, () => dotaLive.WantW, () => 30);
+        pages["dotaend"] = new Page(dotaEnd, () => 404, () => 132, Solid: true, Big: true);
+        pages["cs2"] = new Page(csLive, () => csLive.WantW, () => 30);
+        pages["cs2end"] = new Page(csEnd, () => 404, () => 132, Solid: true, Big: true);
 
         bubbleIcon.FontFamily = Theme.Icons;
         var bg = new Grid();
@@ -118,7 +127,7 @@ public partial class IslandWindow : Window
         {
             hoverIn.Stop();
             if (Pill.IsMouseOver && Config.Bool("behavior.hoverExpand", true) && !hoverBlocked
-                && mode is not ("timer" or "timerdone" or "pop" or "notif" or "dotaend")
+                && mode is not ("timer" or "timerdone" or "pop" or "notif" or "dotaend" or "cs2end")
                 && (Media.HasMusic || Weather.Ok)) { hoverOpen = true; Update(); }
         };
         hoverOut.Tick += (_, _) => { hoverOut.Stop(); if (!Pill.IsMouseOver && hoverOpen) { hoverOpen = false; Update(); } };
@@ -127,6 +136,9 @@ public partial class IslandWindow : Window
         Weather.Changed += () => Update();
         Weather.Morning += () => { wxShow = true; wxTimer.Stop(); wxTimer.Start(); Update(); };
         Timers.Changed += () => Update();
+        Dota.Changed += () => Update();
+        Cs2.Changed += () => Update();
+        gameTick.Tick += (_, _) => Update();
         Timers.Tick += () =>
         {
             if (mode == "timer") timerPage.Tick();
@@ -192,7 +204,11 @@ public partial class IslandWindow : Window
         if ((pinned || hoverOpen) && music) return "player";
         if (Timers.Open && Timers.Kind != "") return "timer";
         if (osd) return "osd";
+        if (Dota.Result != null) return "dotaend";
+        if (Cs2.Result != null) return "cs2end";
         if (Pops.Current != null) return "pop";
+        if (Dota.Live) return "dota";
+        if (Cs2.Live) return "cs2";
         if (Weather.Ok && (wxShow || (hoverOpen && !music))) return "weather";
         if (peek && music) return "peek";
         if (music) return "compact";
@@ -210,8 +226,11 @@ public partial class IslandWindow : Window
             if (mode != "player") hoverOpen = hoverOpen && Pill.IsMouseOver;
             if (mode == "player") peek = false;
             if (mode is "idle" or "compact") Dispatcher.BeginInvoke(Weather.MaybeMorning, DispatcherPriority.Background);
+            if (mode == "dotaend") { Dota.ShowResult(); Sounds.Play(Dota.Result?.Win == true ? "chime" : "pop"); }
+            if (mode == "cs2end") { Cs2.ShowResult(); Sounds.Play(Cs2.Result?.Win == true ? "chime" : "pop"); }
+            if (mode == "hidden") { Dota.PauseResult(); Cs2.PauseResult(); }
             foreach (var (name, page) in pages) Fade(page.View, name == mode);
-            Fade(Wash, mode is "player" or "peek", 400);
+            Fade(Wash, mode is "player" or "peek" or "pop" or "dotaend" or "cs2end", 400);
             SetHidden(mode == "hidden");
             Log.Info($"island: {(old == "" ? "-" : old)} -> {mode}");
         }
@@ -219,6 +238,8 @@ public partial class IslandWindow : Window
         IdleRefresh();
         compact.Shown(mode == "compact");
         timerDonePage.Animate(mode == "timerdone" && Sounds.Ringing);
+        var counting = (mode == "dota" && Dota.Match is { Alive: false }) || (mode == "cs2" && Cs2.Match?.Bomb == "planted");
+        if (counting) { if (!gameTick.IsEnabled) gameTick.Start(); } else gameTick.Stop();
         Timers.Open = Timers.Open && Timers.Kind != "";
         Timers.Pace();
         Bubble(Timers.Kind != "" && mode is not ("hidden" or "timer" or "timerdone"));
@@ -285,10 +306,18 @@ public partial class IslandWindow : Window
         IdleClock.Foreground = Theme.Brush(Theme.Text);
         IdleDot.Fill = Theme.Brush(Theme.Faint);
         IdleWxTemp.Foreground = Theme.Brush(Theme.Alpha(Theme.Text, 0.85));
-        if (Media.Accent != washColor)
+        // the cover's colour on the music pages; green / red / the pop's colour behind results and pops
+        var tone = mode switch
         {
-            washColor = Media.Accent;
-            var stops = new[] { 0.30, 0.06, 0 };
+            "pop" => Pops.Current?.Color ?? washColor,
+            "dotaend" => dotaEnd.Tone,
+            "cs2end" => csEnd.Tone,
+            _ => Media.Accent,
+        };
+        if (tone != washColor)
+        {
+            washColor = tone;
+            var stops = mode is "pop" or "dotaend" or "cs2end" ? new[] { 0.26, 0.05, 0 } : new[] { 0.30, 0.06, 0 };
             for (var i = 0; i < 3; i++)
                 wash.GradientStops[i].BeginAnimation(GradientStop.ColorProperty,
                     new ColorAnimation(Theme.Alpha(washColor, stops[i]), TimeSpan.FromMilliseconds(600)));
@@ -314,6 +343,8 @@ public partial class IslandWindow : Window
             case "osd": osd = false; Update(); return;
             case "weather": wxShow = false; Collapse(); return;
             case "pop": Pops.Dismiss(); return;
+            case "dotaend": Dota.DismissResult(); return;
+            case "cs2end": Cs2.DismissResult(); return;
             case "timer": Timers.Open = false; Update(); return;
             case "timerdone": return;
         }

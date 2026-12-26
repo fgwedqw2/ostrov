@@ -339,6 +339,7 @@ public sealed class PopPage : PageView
     readonly TextBlock title = Ui.Text(15, FontWeights.SemiBold, display: true);
     readonly TextBlock sub = Ui.Text(12, FontWeights.Normal, tabular: true);
     readonly Ellipse dot = new() { Width = 8, Height = 8 };
+    readonly Border picture = new() { Width = 32, Height = 32, CornerRadius = new CornerRadius(9) };
     double textW;
     Pops.Pop? shown;
 
@@ -348,7 +349,8 @@ public sealed class PopPage : PageView
         badge.Child = icon;
         Ui.Place(badge, 10, 9);
         Ui.Place(title, 54, 6); Ui.Place(sub, 54, 27);
-        Children.Add(badge); Children.Add(title); Children.Add(sub); Children.Add(dot);
+        Ui.Place(picture, 10, 9);
+        Children.Add(badge); Children.Add(picture); Children.Add(title); Children.Add(sub); Children.Add(dot);
     }
 
     public override double WantW => Math.Min(460, Math.Max(268, textW + 54 + 46));
@@ -361,6 +363,10 @@ public sealed class PopPage : PageView
         icon.Text = shown.Icon;
         icon.Foreground = dot.Fill = Theme.Brush(shown.Color);
         badge.Background = Theme.Brush(Theme.Alpha(shown.Color, 0.24));
+        var img = GameImage.Load(shown.Image);
+        picture.Background = img != null ? new ImageBrush(img) { Stretch = Stretch.UniformToFill } : null;
+        picture.Visibility = img != null ? Visibility.Visible : Visibility.Collapsed;
+        badge.Visibility = img != null ? Visibility.Collapsed : Visibility.Visible;
         title.Text = shown.Title; sub.Text = shown.Sub;
         title.Foreground = Theme.Brush(Theme.Text);
         sub.Foreground = Theme.Brush(Theme.Dim);

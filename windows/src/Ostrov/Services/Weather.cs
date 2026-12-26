@@ -185,28 +185,45 @@ public static class Weather
 }
 
 /// <summary>Short one-off cards in the island (rain soon...).</summary>
+/// <summary>Short pop-ups in the island. Game pops (respawn, Roshan, bomb, rounds...) win while a match
+/// is on; others (weather) wait their turn.</summary>
 public static class Pops
 {
-    public sealed record Pop(string Icon, Color Color, string Title, string Sub);
-    public static Pop? Current { get; private set; }
+    public sealed record Pop(string Icon, Color Color, string Title, string Sub, string? Image = null);
+    static Pop? game, other;
+    public static Pop? Current => game != null && (Dota.Live || Cs2.Live) ? game : other;
     public static event Action? Changed;
-    static readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(4200) };
+    static readonly DispatcherTimer gameTimer = new() { Interval = TimeSpan.FromMilliseconds(4200) };
+    static readonly DispatcherTimer otherTimer = new() { Interval = TimeSpan.FromMilliseconds(4200) };
 
-    static Pops() => timer.Tick += (_, _) => Dismiss();
+    static Pops()
+    {
+        gameTimer.Tick += (_, _) => { gameTimer.Stop(); game = null; Changed?.Invoke(); };
+        otherTimer.Tick += (_, _) => { otherTimer.Stop(); other = null; Changed?.Invoke(); };
+    }
 
     public static void Show(string icon, Color color, string title, string sub, int ms = 4200)
     {
-        Current = new Pop(icon, color, title, sub);
-        timer.Stop(); timer.Interval = TimeSpan.FromMilliseconds(ms); timer.Start();
+        other = new Pop(icon, color, title, sub);
+        otherTimer.Stop(); otherTimer.Interval = TimeSpan.FromMilliseconds(ms); otherTimer.Start();
+        Sounds.Play("chime", 0.28);
+        Changed?.Invoke();
+    }
+
+    public static void ShowGame(string icon, Color color, string title, string sub, string? image = null)
+    {
+        game = new Pop(icon, color, title, sub, image);
+        gameTimer.Stop(); gameTimer.Start();
         Sounds.Play("chime", 0.28);
         Changed?.Invoke();
     }
 
     public static void Dismiss()
     {
-        timer.Stop();
-        if (Current == null) return;
-        Current = null;
+        var cur = Current;
+        if (cur == null) return;
+        if (cur == game) { gameTimer.Stop(); game = null; }
+        else { otherTimer.Stop(); other = null; }
         Changed?.Invoke();
     }
 }

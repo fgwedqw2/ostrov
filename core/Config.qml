@@ -64,7 +64,7 @@ Singleton {
         },
         sounds: { enabled: true, volume: 1 },            // volume: 0..1, on top of each sound's own level
         screen: { nightLight: false, warmth: 4200, brightness: 1 },
-        games: { dota: true, port: 53742, token: "" }
+        games: { dota: true, cs2: true, port: 53742, token: "" }
     })
 
     property var v: merge(defaults, {})

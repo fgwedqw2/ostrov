@@ -26,6 +26,7 @@ public static class Pages
             case "music": Music(b, p); break;
             case "weather": WeatherPage(b, p); break;
             case "timer": Timer(b, p); break;
+            case "games": Games(b, p); break;
             case "about": About(b, p, w); break;
         }
     }
@@ -147,6 +148,51 @@ public static class Pages
             row.Children.Add(btn);
         }
         b.Row(T("settings.timer.test"), null, row);
+    }
+
+    static void Games(Pb b, Painters p)
+    {
+        b.Section(T("settings.pages.games"));
+        b.Row(T("settings.games.on"), T("settings.games.onDesc"), Sw(p, "modules.games"));
+        foreach (var (game, name) in new[] { ("dota", "Dota 2"), ("cs2", "Counter-Strike 2") })
+        {
+            var g = game;
+            bool On() => g == "dota" ? Gsi.DotaOn : Gsi.Cs2On;
+            b.Section(name);
+            b.Row(name, T(g == "dota" ? "settings.games.dotaDesc" : "settings.games.cs2Desc"), Sw(p, "games." + g));
+            var mark = new TextBlock { FontFamily = Theme.Icons, FontSize = 20, VerticalAlignment = VerticalAlignment.Center };
+            p.Add(() =>
+            {
+                var good = On() && Gsi.Installs[g] > 0 && Gsi.Listening;
+                mark.Text = good ? "\ue184" : "\ue4e0";
+                mark.Foreground = Theme.Brush(Theme.Hex(good ? "#30d158" : "#ff9f0a"));
+            });
+            b.StatusRow(T("settings.games.status"), () =>
+            {
+                if (!On()) return T("off");
+                var n = Gsi.Installs[g];
+                var s = n < 0 ? T("settings.games.checking") : n == 0 ? T("settings.games.notFound_" + g)
+                      : I18n.Tr("settings.games.installed_" + g, ("n", n));
+                if (Gsi.Listening) s += "  ·  " + I18n.Tr("settings.games.listening", ("port", Gsi.Port));
+                if (g == "dota" ? Dota.Live : Cs2.Live) s += "  ·  " + T("settings.games.live");
+                return s;
+            }, mark);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+            buttons.Children.Add(new SButton(p, T("settings.games.reinstall")) { Margin = new Thickness(0, 0, 8, 0), Clicked = Gsi.Reinstall });
+            buttons.Children.Add(new SButton(p, T("settings.games.remove")) { Clicked = () => Gsi.RemoveFiles(g) });
+            b.Row(T("settings.games.file"), T("settings.games.fileDesc_" + g), buttons);
+        }
+        b.Section(T("settings.games.connection"));
+        var port = new SField(p, "53742", 100);
+        port.Box.Text = Gsi.Port.ToString(CultureInfo.InvariantCulture);
+        port.Box.KeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.Enter) return;
+            if (int.TryParse(port.Box.Text.Trim(), out var v) && v is >= 1024 and <= 65535 && v != Gsi.Port) Config.Set("games.port", v);
+            else port.Box.Text = Gsi.Port.ToString(CultureInfo.InvariantCulture);
+        };
+        b.Row(T("settings.games.port"), T("settings.games.portDesc"), port);
+        b.Footer(T("settings.games.footer"));
     }
 
     static void About(Pb b, Painters p, SettingsWindow w)
