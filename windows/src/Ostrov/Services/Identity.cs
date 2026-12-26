@@ -117,6 +117,31 @@ public static class Identity
         return here && VersionOf(p) == ShippedVersion;
     }
 
+    [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    interface IApplicationActivationManager
+    {
+        void ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appUserModelId, [MarshalAs(UnmanagedType.LPWStr)] string arguments, int options, out uint processId);
+    }
+    [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
+    class ApplicationActivationManager { }
+
+    /// <summary>
+    /// Start Ostrov through its package, so the new copy has the identity. (The exe's own manifest can't
+    /// name the package: the side-by-side reader refuses the unsigned publisher's spelling.) False if it failed.
+    /// </summary>
+    public static bool Activate(string args)
+    {
+        try
+        {
+            var p = Registered();
+            if (p == null) return false;
+            ((IApplicationActivationManager)new ApplicationActivationManager()).ActivateApplication(p.Id.FamilyName + "!Ostrov", args, 0, out var pid);
+            Log.Info($"identity: started through the package, pid {pid}");
+            return true;
+        }
+        catch (Exception e) { Log.Warn($"identity: activate: 0x{e.HResult:X8} {e.Message.Trim()}"); return false; }
+    }
+
     /// <summary>Register the package for Ostrov.exe in its folder. Returns null when it worked, else what went wrong.</summary>
     public static async Task<string?> Register()
     {

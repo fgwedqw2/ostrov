@@ -46,6 +46,13 @@ public partial class App : Application
 
         var call = Arg(args, "--call");
         if (call != null) Native.AttachConsole(Native.ATTACH_PARENT_PROCESS);
+        // started directly while the identity package is registered here: start again through it
+        if (selftest == null && call == null && !Identity.Has && Identity.State() == "restart"
+            && Identity.Activate(string.Join(' ', args.Select(a => a.Contains(' ') ? "\"" + a + "\"" : a))))
+        {
+            Shutdown(0);
+            return;
+        }
         if (selftest == null)
         {
             single = new Mutex(true, @"Local\Ostrov-" + Environment.UserName, out var first);
@@ -117,7 +124,8 @@ public partial class App : Application
         app.single?.Dispose();
         app.single = null;
         Log.Info("restart " + args);
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Paths.Exe, args) { UseShellExecute = false });
+        if (Identity.State() is not ("restart" or "on") || !Identity.Activate(args))
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Paths.Exe, args) { UseShellExecute = false });
         app.Shutdown();
     }
 

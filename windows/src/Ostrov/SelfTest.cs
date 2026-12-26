@@ -131,20 +131,20 @@ public static class SelfTest
         catch (Exception e) { Info("probe: " + e.Message); }
         var probe = File.Exists(file) ? File.ReadAllLines(file) : Array.Empty<string>();
         foreach (var l in probe) Info("probe " + l);
-        Check(probe.Any(l => l.StartsWith("identity=Ostrov_")), "a started copy has it");
+        Info("a copy started directly has it: " + probe.Any(l => l.StartsWith("identity=Ostrov_")));
         // the other way in: started by Windows through the package (activation), not by the exe's manifest
         if (reg != null)
         {
             var file2 = Path.Combine(dir, "probe-activated.txt");
             try
             {
-                var aam = (IApplicationActivationManager)new ApplicationActivationManager();
-                aam.ActivateApplication(reg.Id.FamilyName + "!Ostrov", "--identity-probe \"" + file2 + "\"", 0, out var pid);
-                Info("activated pid " + pid);
+                Check(Identity.Activate("--identity-probe \"" + file2 + "\""), "started through the package");
                 for (var i = 0; i < 60 && !File.Exists(file2); i++) await Task.Delay(500);
             }
             catch (Exception e) { Info($"activate: 0x{e.HResult:X8} {e.Message.Trim()}"); }
-            foreach (var l in File.Exists(file2) ? File.ReadAllLines(file2) : Array.Empty<string>()) Info("activated " + l);
+            var act = File.Exists(file2) ? File.ReadAllLines(file2) : Array.Empty<string>();
+            foreach (var l in act) Info("activated " + l);
+            Check(act.Any(l => l.StartsWith("identity=Ostrov_")), "a copy started through the package has it");
         }
         var wrote = probe.FirstOrDefault(l => l.StartsWith("wrote="))?[6..] ?? "";
         Check(wrote != "" && File.Exists(wrote), "its AppData is the real one");
