@@ -428,12 +428,51 @@
     }
   },
   "win": {
-    "soon": "soon",
     "tray": {
       "settings": "Settings",
       "autostart": "Start with Windows",
       "log": "Open the log folder",
       "quit": "Quit"
+    },
+    "cc": {
+      "nothing": "Nothing playing",
+      "hideFullscreen": "Hide in fullscreen games and videos",
+      "pause": "Pause",
+      "resume": "Resume"
+    },
+    "settings": {
+      "startup": "Startup",
+      "autostartDesc": "The island appears right after you sign in to Windows",
+      "hotkeys": "Hotkeys",
+      "hkPlayer": "Open or close the player",
+      "hkCc": "Control Center",
+      "hkFooter": "Click a field, then press the combination. Backspace clears, Esc cancels.",
+      "pressKeys": "Press the keys…",
+      "noKey": "not set",
+      "taken": "Another app already uses this combination. Pick a different one.",
+      "hideFullscreenDesc": "The island steps aside while a game, video or presentation is fullscreen",
+      "autoDesc": "\"Auto\" takes the Windows accent colour and follows it.",
+      "eco": "Eco mode",
+      "ecoDesc": "Long titles are cut instead of gliding",
+      "mouseFooter": "Right-click the island to open the Control Center.",
+      "volumeDesc": "A volume bar in the island (the Windows flyout stays too)",
+      "musicDesc": "Cover, title and a player for anything the Windows volume flyout shows: Spotify, browsers, Telegram…",
+      "weatherNow": "Now {t}, {name}",
+      "ms": "m/s",
+      "timerFooter": "Start one from the Control Center, the tray menu or Ostrov.exe --call timer 5",
+      "tagline": "A dynamic island for Windows",
+      "version": "Version {v}",
+      "github": "Source code",
+      "welcomeDesc": "Language, theme, city, autostart and hotkeys, step by step"
+    },
+    "welcome": {
+      "helloText": "The island lives at the top of the screen and shows what matters right now: music with lyrics, volume, timers and the weather. A few short steps and you're set. Every step can be skipped: it's all in the settings too.",
+      "lookText": "Pick a theme. \"Auto\" takes the Windows accent colour.",
+      "startTitle": "Autostart and hotkeys",
+      "startText": "The island can start with Windows. Hotkeys open the player and the Control Center from any app.",
+      "rightDesc": "The Control Center: volume, timer, weather, theme and settings",
+      "gearDesc": "The gear in the Control Center, or click the Ostrov icon in the tray",
+      "again": "You can open this setup again: Settings → About."
     }
   }
 }

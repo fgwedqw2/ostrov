@@ -10,6 +10,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Ostrov.Core;
 using Ostrov.Island;
+using Ostrov.Panels;
 using Ostrov.Services;
 
 namespace Ostrov;
@@ -22,6 +23,15 @@ public partial class App : Application
     Mutex? single;
     Tray? tray;
     IslandWindow? island;
+    ControlCenter? cc;
+    static Action<string>? openSettings;
+    static IslandWindow? islandRef;
+
+    /// <summary>Run an island command (the same ones as Ostrov.exe --call).</summary>
+    public static string Call(string fn, string arg = "") => islandRef?.Call(fn, arg) ?? "not ready";
+
+    /// <summary>Open the settings window on a page ("" for the first one).</summary>
+    public static void OpenSettings(string page) => openSettings?.Invoke(page);
     readonly CancellationTokenSource stop = new();
 
     protected override void OnStartup(StartupEventArgs e)
@@ -58,19 +68,38 @@ public partial class App : Application
         Log.Info($"lang {I18n.Lang}, theme {Theme.Source}{(Config.FirstRun ? ", first run" : "")}");
 
         island = new IslandWindow();
+        islandRef = island;
+        if (selftest == null)
+            island.HwndReady += h => Hotkeys.Start(h, new()
+            {
+                ["player"] = () => island.Call("toggle", ""),
+                ["controlCenter"] = () => island.Call("cc", ""),
+            });
         island.Show();
 
         if (selftest != null)
         {
+            Sounds.Muted = true;
             _ = SelfTest.Run(island, selftest);
             return;
         }
         Lyrics.Start();
+        Weather.Start();
         Audio.Start();
         Fullscreen.Start();
         _ = Media.Start();
+        cc = new ControlCenter(fn => island.Call(fn, ""));
+        island.OpenControlCenter = cc.Toggle;
+        openSettings = page => Settings.SettingsWindow.Open(page);
         tray = new Tray();
         Ipc.Serve(Handle, Dispatcher, stop.Token);
+        // first start (no config yet): the setup, once the island is on screen
+        if (Config.FirstRun)
+        {
+            var later = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+            later.Tick += (_, _) => { later.Stop(); Settings.Wizard.Open(); };
+            later.Start();
+        }
     }
 
     // "fn arg..." from Ostrov.exe --call

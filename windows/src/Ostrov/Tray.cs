@@ -15,6 +15,7 @@ public sealed class Tray : IDisposable
     public Tray()
     {
         icon = new Forms.NotifyIcon { Icon = LoadIcon(), Text = "Ostrov", Visible = true };
+        icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) App.OpenSettings(""); };
         Build();
         I18n.Changed += Build;
     }
@@ -30,7 +31,21 @@ public sealed class Tray : IDisposable
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add(new Forms.ToolStripMenuItem("Ostrov " + App.Version) { Enabled = false });
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add(new Forms.ToolStripMenuItem(I18n.Tr("win.tray.settings") + "  (" + I18n.Tr("win.soon") + ")") { Enabled = false });
+        var settings = new Forms.ToolStripMenuItem(I18n.Tr("win.tray.settings")) { Font = new Drawing.Font(Forms.Control.DefaultFont, Drawing.FontStyle.Bold) };
+        settings.Click += (_, _) => App.OpenSettings("");
+        menu.Items.Add(settings);
+        var timer = new Forms.ToolStripMenuItem(I18n.Tr("timer.timer"));
+        foreach (var min in new[] { 1, 5, 10, 25 })
+        {
+            var m = min;
+            var it = new Forms.ToolStripMenuItem(I18n.Tr("timer.min", ("n", m)));
+            it.Click += (_, _) => App.Call("timer", m.ToString());
+            timer.DropDownItems.Add(it);
+        }
+        var sw = new Forms.ToolStripMenuItem(I18n.Tr("timer.stopwatch"));
+        sw.Click += (_, _) => App.Call("stopwatch");
+        timer.DropDownItems.Add(sw);
+        menu.Items.Add(timer);
         var auto = new Forms.ToolStripMenuItem(I18n.Tr("win.tray.autostart")) { CheckOnClick = true, Checked = Autostart.Enabled };
         auto.CheckedChanged += (_, _) => Autostart.Enabled = auto.Checked;
         menu.Items.Add(auto);

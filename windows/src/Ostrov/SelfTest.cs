@@ -10,7 +10,9 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Ostrov.Core;
 using Ostrov.Island;
+using Ostrov.Panels;
 using Ostrov.Services;
+using Ostrov.Settings;
 
 namespace Ostrov;
 
@@ -40,6 +42,9 @@ public static class SelfTest
                     ok &= good;
                     results.Add((good ? "ok   " : "FAIL ") + line + (good ? "" : $" (want {shot.Mode})"));
                 }
+                Timers.Stop(); Timers.Dismiss(); Pops.Dismiss();
+                island.ResetState();
+                await Windows(dir, lang, island, results);
             }
         }
         catch (Exception e)
@@ -55,12 +60,86 @@ public static class SelfTest
 
     sealed record Shot(string Name, string Mode, Action Setup);
 
+    // the Control Center, the settings pages and the setup, each saved as it looks on screen
+    static async Task Windows(string dir, string lang, IslandWindow island, List<string> results)
+    {
+        var cc = new ControlCenter(fn => island.Call(fn, ""));
+        foreach (var timer in new[] { false, true })
+        {
+            cc.Open(timer);
+            cc.PrepareForShot(timer);
+            await Task.Delay(500);
+            var name = $"{lang}-cc{(timer ? "-timer" : "")}";
+            SaveElement(cc.Panel, Path.Combine(dir, name + ".png"), wallpaper: true);
+            results.Add("ok   " + name);
+        }
+        cc.Close();
+        cc.Hide();
+
+        SettingsWindow.Open("general");
+        var sw = SettingsWindow.Current!;
+        foreach (var page in new[] { "general", "appearance", "weather", "timer", "about" })
+        {
+            sw.Go(page);
+            await Task.Delay(400);
+            SaveElement(sw.Shot, Path.Combine(dir, $"{lang}-settings-{page}.png"), wallpaper: false);
+            results.Add($"ok   {lang}-settings-{page}");
+        }
+        sw.Close();
+
+        Wizard.Open();
+        var wz = Wizard.Current!;
+        foreach (var step in new[] { 0, 1, 4 })
+        {
+            wz.GoTo(step);
+            await Task.Delay(400);
+            SaveElement(wz.Shot, Path.Combine(dir, $"{lang}-welcome-{step}.png"), wallpaper: false);
+            results.Add($"ok   {lang}-welcome-{step}");
+        }
+        wz.Close();
+        await Task.Delay(200);
+    }
+
+    static void SaveElement(FrameworkElement el, string file, bool wallpaper)
+    {
+        double wd = el.ActualWidth, ht = el.ActualHeight;
+        var bg = new DrawingVisual();
+        using (var dc = bg.RenderOpen())
+        {
+            Brush b = wallpaper
+                ? new LinearGradientBrush(Color.FromRgb(0x3a, 0x2f, 0x6e), Color.FromRgb(0xe0, 0x8a, 0x5a), 0)
+                : new SolidColorBrush(Theme.Bg);
+            dc.DrawRectangle(b, null, new Rect(0, 0, wd, ht));
+        }
+        var bmp = new RenderTargetBitmap((int)Math.Ceiling(wd), (int)Math.Ceiling(ht), 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(bg);
+        bmp.Render(el);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(bmp));
+        using var fs = File.Create(file);
+        enc.Save(fs);
+    }
+
     // made-up tracks and lines, nothing real
     static IEnumerable<Shot> Shots(IslandWindow island, BitmapSource cover)
     {
-        yield return new Shot("idle", "idle", () => { Media.SampleClear(); Lyrics.Sample(); island.ResetState(); });
+        yield return new Shot("idle", "idle", () => { Media.SampleClear(); Lyrics.Sample(); Weather.Sample(null); island.ResetState(); });
+        yield return new Shot("idle-weather", "idle", () =>
+        {
+            Config.Set("weather.city", "Reykjavik", save: false);
+            Weather.Sample(new Weather.Now(-4.4, -9.2, 2, true, 6, -2, -7, new List<Weather.Hour>
+            {
+                new("11", -4, 2, true, 0), new("12", -3, 3, true, 10), new("13", -2, 71, true, 40),
+                new("14", -2, 73, true, 70), new("15", -3, 3, true, 20), new("16", -5, 0, false, 0),
+            }));
+        });
+        yield return new Shot("weather", "weather", () => island.Call("weather", ""));
         yield return new Shot("compact", "compact", () =>
-            Media.Sample("Northern Lights over the Harbour", "Island Echo", true, 62, 214, cover));
+        {
+            island.ResetState();
+            Media.Sample("Northern Lights over the Harbour", "Island Echo", true, 62, 214, cover);
+            Timers.Sample("timer", 300, 245, open: false);       // the bubble next to the capsule
+        });
         yield return new Shot("peek", "peek", () => island.Call("peek", ""));
         yield return new Shot("player-lyrics", "player", () =>
         {
@@ -79,6 +158,14 @@ public static class SelfTest
             Audio.Sample(0.64, false);
         });
         yield return new Shot("osd-muted", "osd", () => Audio.Sample(0.64, true));
+        yield return new Shot("timer", "timer", () => Timers.Sample("timer", 300, 245, open: true));
+        yield return new Shot("stopwatch", "timer", () => Timers.Sample("stopwatch", 754, 0, open: true));
+        yield return new Shot("timerdone", "timerdone", () => Timers.Sample("timer", 300, 12, open: false, done: true));
+        yield return new Shot("pop", "pop", () =>
+        {
+            Timers.Dismiss();
+            Pops.Show("\ue1b8", Theme.Hex("#bfe6ff"), I18n.Tr("weather.snowSoon1"), I18n.Tr("weather.chance", ("p", 70)) + "  ·  " + Weather.Deg(-2));
+        });
     }
 
     static BitmapSource SampleCover()
