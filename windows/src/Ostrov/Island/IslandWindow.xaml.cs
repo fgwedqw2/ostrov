@@ -12,6 +12,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Ostrov.Core;
+using Ostrov.Services;
 
 namespace Ostrov.Island;
 
@@ -20,17 +21,31 @@ public partial class IslandWindow : Window
     // ------------------------------------------------------------------ pages
     sealed record Page(FrameworkElement View, Func<double> Width, Func<double> Height, bool Solid = false, bool Big = false);
     readonly Dictionary<string, Page> pages = new();
+    readonly CompactPage compact = new();
+    readonly PeekPage peekPage = new();
+    readonly PlayerPage player = new();
+    readonly OsdPage osdPage = new();
 
     string mode = "";
     public string Mode => mode;
     public Size PillSize => new(w.Value, h.Value);
 
+    // what the user did: clicked the capsule open, hovers it; what happened: a new track, a volume change
+    bool pinned, hoverOpen, hoverBlocked, peek, osd;
+    readonly DateTime started = DateTime.Now;
+
     // ------------------------------------------------------------------ shape
     readonly Spring w = new(112), h = new(30), r = new(15);
     readonly Spring scale = new(1) { Stiffness = 520, Damping = 30, Epsilon = 0.001 };
     readonly RectangleGeometry clip = new();
+    readonly LinearGradientBrush wash = new() { StartPoint = new Point(0, 0.5), EndPoint = new Point(1, 0.5) };
     readonly DispatcherTimer clock = new(DispatcherPriority.Background);
     readonly DispatcherTimer topmost = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(4) };
+    readonly DispatcherTimer peekTimer = new() { Interval = TimeSpan.FromMilliseconds(3400) };
+    readonly DispatcherTimer osdTimer = new() { Interval = TimeSpan.FromMilliseconds(1400) };
+    readonly DispatcherTimer hoverIn = new() { Interval = TimeSpan.FromMilliseconds(280) };
+    readonly DispatcherTimer hoverOut = new() { Interval = TimeSpan.FromMilliseconds(420) };
+    readonly DispatcherTimer tick = new(DispatcherPriority.Render);
     IntPtr hwnd;
 
     public IslandWindow()
@@ -39,8 +54,17 @@ public partial class IslandWindow : Window
         FontFamily = Theme.Font;
         IdleWxIcon.FontFamily = Theme.Icons;
         Pages.Clip = clip;
+        wash.GradientStops.Add(new GradientStop(Colors.Transparent, 0));
+        wash.GradientStops.Add(new GradientStop(Colors.Transparent, 0.55));
+        wash.GradientStops.Add(new GradientStop(Colors.Transparent, 1));
+        Wash.Background = wash;
 
+        foreach (var pv in new PageView[] { compact, peekPage, player, osdPage }) Pages.Children.Add(pv);
         pages["idle"] = new Page(IdlePage, IdleWidth, () => 30);
+        pages["compact"] = new Page(compact, () => compact.WantW, () => 30);
+        pages["peek"] = new Page(peekPage, () => 380, () => 58, Solid: true);
+        pages["player"] = new Page(player, () => 424, () => player.WantH, Solid: true, Big: true);
+        pages["osd"] = new Page(osdPage, () => 300, () => 34);
 
         w.Moved += Layout; h.Moved += Layout; r.Moved += Layout;
         scale.Moved += () => { PillScale.ScaleX = PillScale.ScaleY = scale.Value; };
@@ -50,12 +74,39 @@ public partial class IslandWindow : Window
         Pill.MouseLeftButtonDown += (_, _) => scale.To(0.97);
         Pill.MouseLeftButtonUp += (_, _) => { scale.To(Pill.IsMouseOver ? HoverScale() : 1); Click(MouseButton.Left); };
         Pill.MouseRightButtonUp += (_, e) => { e.Handled = true; Click(MouseButton.Right); };
+        Pill.MouseUp += (_, e) => { if (e.ChangedButton == MouseButton.Middle) Click(MouseButton.Middle); };
+        Pill.MouseWheel += (_, e) => { if (Config.Bool("behavior.scrollVolume", true)) Audio.Nudge(e.Delta > 0); };
 
         clock.Tick += (_, _) => TickClock();
-        topmost.Tick += (_, _) => { if (hwnd != IntPtr.Zero) Native.KeepOnTop(hwnd); };
+        topmost.Tick += (_, _) => { if (hwnd != IntPtr.Zero && IsVisible) Native.KeepOnTop(hwnd); };
+        peekTimer.Tick += (_, _) => { peekTimer.Stop(); peek = false; Update(); };
+        osdTimer.Tick += (_, _) => { osdTimer.Stop(); osd = false; Update(); };
+        hoverIn.Tick += (_, _) =>
+        {
+            hoverIn.Stop();
+            if (Pill.IsMouseOver && Config.Bool("behavior.hoverExpand", true) && !hoverBlocked && Media.HasMusic) { hoverOpen = true; Update(); }
+        };
+        hoverOut.Tick += (_, _) => { hoverOut.Stop(); if (!Pill.IsMouseOver && hoverOpen) { hoverOpen = false; Update(); } };
+        tick.Tick += (_, _) => player.Tick();
 
-        Theme.Changed += ApplyTheme;
-        I18n.Changed += () => TickClock();
+        Media.Changed += () => Update();
+        Media.TrackChanged += () =>
+        {
+            if ((DateTime.Now - started).TotalSeconds < 3 || !Config.Bool("behavior.peekOnTrackChange", true) || mode == "player") return;
+            peek = true;
+            peekTimer.Stop(); peekTimer.Start();
+        };
+        Lyrics.Changed += () => { if (mode == "player") Update(); else player.Refresh(); };
+        Audio.Changed += () =>
+        {
+            if (!Config.Bool("modules.volumeOsd", true)) return;
+            osd = true;
+            osdTimer.Stop(); osdTimer.Start();
+            Update();
+        };
+        Fullscreen.Changed += () => Update();
+        Theme.Changed += () => Update();
+        I18n.Changed += () => { TickClock(); Update(); };
         Config.Changed += key => { if (key == "" || key.StartsWith("appearance.")) Place(); };
         SystemEvents.DisplaySettingsChanged += (_, _) => Dispatcher.BeginInvoke(Place);
 
@@ -68,7 +119,6 @@ public partial class IslandWindow : Window
         Loaded += (_, _) =>
         {
             Place();
-            ApplyTheme();
             TickClock();
             Update(snap: true);
             topmost.Start();
@@ -86,35 +136,73 @@ public partial class IslandWindow : Window
     }
 
     // ------------------------------------------------------------------ state
+    string Decide()
+    {
+        var music = Media.HasMusic;
+        if (Fullscreen.Active) return "hidden";
+        if ((pinned || hoverOpen) && music) return "player";
+        if (osd) return "osd";
+        if (peek && music) return "peek";
+        if (music) return "compact";
+        return "idle";
+    }
+
     /// <summary>Re-evaluate which page to show and move the capsule there.</summary>
     public void Update(bool snap = false)
     {
-        var next = "idle";
+        var next = Decide();
         if (next != mode)
         {
             var old = mode;
             mode = next;
+            if (mode != "player") hoverOpen = hoverOpen && Pill.IsMouseOver;
+            if (mode == "player") peek = false;
             foreach (var (name, page) in pages) Fade(page.View, name == mode);
+            Fade(Wash, mode is "player" or "peek", 400);
+            SetHidden(mode == "hidden");
             Log.Info($"island: {(old == "" ? "-" : old)} -> {mode}");
         }
-        var p = pages[mode];
+        foreach (var pv in new PageView[] { compact, peekPage, player, osdPage }) pv.Refresh();
+        compact.Shown(mode == "compact");
+        // a hidden island keeps the size it had, so it comes back without a jump
+        var p = pages[mode != "hidden" ? mode : Media.HasMusic ? "compact" : "idle"];
         var tw = p.Width();
         var th = p.Height();
         var tr = th <= 40 ? th / 2 : p.Big ? 36 : 28;
-        if (snap) { w.Snap(tw); h.Snap(th); r.Snap(tr); }
+        if (snap) { w.Snap(tw); h.Snap(th); r.Snap(tr); scale.Snap(1); }
         else { w.To(tw); h.To(th); r.To(tr); }
+
+        Levels.Running = Media.Playing && mode is "compact" or "peek" or "player";
+        tick.Interval = TimeSpan.FromMilliseconds(Lyrics.HasLyrics ? 100 : 250);
+        if (mode == "player" && Media.HasMusic) { if (!tick.IsEnabled) tick.Start(); } else tick.Stop();
         ApplyTheme();
     }
 
-    static void Fade(FrameworkElement el, bool on)
+    static void Fade(UIElement el, bool on, int ms = 0)
     {
-        el.IsHitTestVisible = on;
-        var anim = new DoubleAnimation(on ? 1 : 0, TimeSpan.FromMilliseconds(on ? 200 : 120))
+        el.IsHitTestVisible = on && el is not Border;
+        var anim = new DoubleAnimation(on ? 1 : 0, TimeSpan.FromMilliseconds(ms > 0 ? ms : on ? 200 : 120))
         {
-            BeginTime = on ? TimeSpan.FromMilliseconds(60) : TimeSpan.Zero,
+            BeginTime = on && ms == 0 ? TimeSpan.FromMilliseconds(60) : TimeSpan.Zero,
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         };
         el.BeginAnimation(OpacityProperty, anim);
+    }
+
+    // in a fullscreen game or video the window goes away completely, so it can't get in the way
+    void SetHidden(bool on)
+    {
+        if (on)
+        {
+            var a = new DoubleAnimation(0, TimeSpan.FromMilliseconds(120));
+            a.Completed += (_, _) => { if (mode == "hidden") Hide(); };
+            Pill.BeginAnimation(OpacityProperty, a);
+        }
+        else if (!IsVisible || Pill.Opacity < 1)
+        {
+            if (!IsVisible) { Show(); Native.KeepOnTop(hwnd); }
+            Pill.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(200)));
+        }
     }
 
     void Layout()
@@ -123,11 +211,12 @@ public partial class IslandWindow : Window
         Pill.Height = Math.Max(0, h.Value);
         Canvas.SetLeft(Pill, Math.Round((Width - w.Value) / 2));
         var radius = Math.Max(0, Math.Min(r.Value, Math.Min(w.Value, h.Value) / 2));
-        Shape.CornerRadius = new CornerRadius(radius);
+        Shape.CornerRadius = Wash.CornerRadius = new CornerRadius(radius);
         clip.Rect = new Rect(0, 0, Math.Max(0, w.Value), Math.Max(0, h.Value));
         clip.RadiusX = clip.RadiusY = radius;
     }
 
+    Color washColor;
     void ApplyTheme()
     {
         var solid = pages.TryGetValue(mode, out var p) && p.Solid;
@@ -136,20 +225,46 @@ public partial class IslandWindow : Window
         IdleClock.Foreground = Theme.Brush(Theme.Text);
         IdleDot.Fill = Theme.Brush(Theme.Faint);
         IdleWxTemp.Foreground = Theme.Brush(Theme.Alpha(Theme.Text, 0.85));
+        if (Media.Accent != washColor)
+        {
+            washColor = Media.Accent;
+            var stops = new[] { 0.30, 0.06, 0 };
+            for (var i = 0; i < 3; i++)
+                wash.GradientStops[i].BeginAnimation(GradientStop.ColorProperty,
+                    new ColorAnimation(Theme.Alpha(washColor, stops[i]), TimeSpan.FromMilliseconds(600)));
+        }
     }
 
     // ------------------------------------------------------------------ input
-    bool hovered;
     double HoverScale() => mode is "idle" or "compact" ? 1.045 : 1;
     void Hover(bool on)
     {
-        hovered = on;
         scale.To(on ? HoverScale() : 1);
+        if (on) { hoverOut.Stop(); hoverIn.Stop(); hoverIn.Start(); }
+        else { hoverIn.Stop(); hoverOut.Stop(); hoverOut.Start(); hoverBlocked = false; }
     }
 
     void Click(MouseButton button)
     {
         if (button == MouseButton.Right) { OpenMenu(); return; }
+        if (button == MouseButton.Middle) { if (Config.Bool("behavior.middleClickPlayPause", true)) Media.TogglePlay(); return; }
+        switch (mode)
+        {
+            case "player": Collapse(); return;
+            case "osd": osd = false; Update(); return;
+        }
+        if (!Media.HasMusic) return;           // the Control Center opens here once it exists
+        pinned = true;
+        peek = false;
+        Update();
+    }
+
+    void Collapse()
+    {
+        pinned = false;
+        hoverOpen = false;
+        hoverBlocked = Pill.IsMouseOver;
+        Update();
     }
 
     // until the Control Center exists: a small menu on right click
@@ -165,14 +280,44 @@ public partial class IslandWindow : Window
         menu.IsOpen = true;
     }
 
+    /// <summary>Back to the plain state (for the self-test between shots).</summary>
+    public void ResetState()
+    {
+        pinned = hoverOpen = peek = osd = false;
+        peekTimer.Stop(); osdTimer.Stop();
+        Update();
+    }
+
     /// <summary>A command from another Ostrov.exe (--call) or the tray.</summary>
     public string Call(string fn, string arg)
     {
         switch (fn)
         {
             case "ping": return "pong";
-            case "show": Native.KeepOnTop(hwnd); return "ok";
+            case "show": if (IsVisible) Native.KeepOnTop(hwnd); return "ok";
             case "mode": return mode;
+            case "toggle":
+                if (mode == "player") Collapse();
+                else if (Media.HasMusic) { pinned = true; Update(); }
+                return "ok";
+            case "expand": if (Media.HasMusic) { pinned = true; Update(); } return "ok";
+            case "collapse": Collapse(); return "ok";
+            case "peek":
+                if (!Media.HasMusic) return "no music";
+                peek = true; peekTimer.Stop(); peekTimer.Start(); Update();
+                return "ok";
+            case "playpause": Media.TogglePlay(); return "ok";
+            case "next": Media.Next(); return "ok";
+            case "previous": Media.Previous(); return "ok";
+            case "volume":
+                switch (arg)
+                {
+                    case "up": Audio.Nudge(true); break;
+                    case "down": Audio.Nudge(false); break;
+                    case "mute": Audio.ToggleMute(); break;
+                    default: return "volume up|down|mute";
+                }
+                return "ok";
             default: return "unknown command: " + fn;
         }
     }

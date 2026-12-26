@@ -10,6 +10,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Ostrov.Core;
 using Ostrov.Island;
+using Ostrov.Services;
 
 namespace Ostrov;
 
@@ -64,6 +65,10 @@ public partial class App : Application
             _ = SelfTest.Run(island, selftest);
             return;
         }
+        Lyrics.Start();
+        Audio.Start();
+        Fullscreen.Start();
+        _ = Media.Start();
         tray = new Tray();
         Ipc.Serve(Handle, Dispatcher, stop.Token);
     }

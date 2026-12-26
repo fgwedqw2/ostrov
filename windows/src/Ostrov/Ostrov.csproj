@@ -39,4 +39,8 @@
     <EmbeddedResource Include="Assets/ostrov.ico" LogicalName="ostrov.ico" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Core Audio (volume, its changes, the output meter); MIT, github.com/naudio/NAudio -->
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+  </ItemGroup>
 </Project>

@@ -14,6 +14,8 @@
                 <ScaleTransform x:Name="PillScale" />
             </Grid.RenderTransform>
             <Border x:Name="Shape" />
+            <!-- soft colour wash from the cover, on the music pages -->
+            <Border x:Name="Wash" IsHitTestVisible="False" Opacity="0" />
             <Grid x:Name="Pages">
                 <!-- idle: the clock, and the weather next to it -->
                 <StackPanel x:Name="IdlePage" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top" Height="30">
