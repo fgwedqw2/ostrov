@@ -3,7 +3,7 @@
   <assemblyIdentity version="0.1.0.0" name="Ostrov.app"/>
   <!-- the identity package (windows/package): ignored until Ostrov registers it -->
   <msix xmlns="urn:schemas-microsoft-com:msix.v1"
-        publisher="CN=Ostrov, OID.2.25.311729368913984317654407730594956997722=1"
+        publisher="CN=Ostrov, OID.2.25.311729368913984317654407730594956997722=&quot;1&quot;"
         packageName="Ostrov"
         applicationId="Ostrov" />
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">

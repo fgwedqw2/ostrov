@@ -20,7 +20,9 @@ namespace Ostrov.Services;
 public static class Identity
 {
     public const string Name = "Ostrov";
-    public const string Publisher = "CN=Ostrov, OID.2.25.311729368913984317654407730594956997722=1";
+    // The OID marks an unsigned package. Windows' manifest reader takes it only with the value quoted.
+    public const string Oid = "OID.2.25.311729368913984317654407730594956997722";
+    public const string Publisher = "CN=Ostrov, " + Oid + "=\"1\"";
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     static extern int GetCurrentPackageFullName(ref int length, StringBuilder? name);
@@ -50,12 +52,19 @@ public static class Identity
 
     public static string Folder => Path.GetDirectoryName(Paths.Exe) ?? "";
 
-    /// <summary>The registered package for this user, if any.</summary>
+    /// <summary>The registered package for this user, if any (looked up at most every 3 s: the settings ask often).</summary>
     public static Windows.ApplicationModel.Package? Registered()
     {
-        try { return new PackageManager().FindPackagesForUser("", Name, Publisher).FirstOrDefault(); }
-        catch (Exception e) { Log.Warn("identity: lookup: " + e.Message); return null; }
+        if (DateTime.UtcNow - lookedUp < TimeSpan.FromSeconds(3)) return found;
+        // by name and the OID: Windows may keep the publisher string in another spelling
+        try { found = new PackageManager().FindPackagesForUser("").FirstOrDefault(p => p.Id.Name == Name && p.Id.Publisher.Contains(Oid)); }
+        catch (Exception e) { Log.Warn("identity: lookup: " + e.Message); found = null; }
+        lookedUp = DateTime.UtcNow;
+        return found;
     }
+    static Windows.ApplicationModel.Package? found;
+    static DateTime lookedUp;
+    static void Forget() => lookedUp = DateTime.MinValue;
 
     static string? PathOf(Windows.ApplicationModel.Package p)
     {
@@ -113,6 +122,7 @@ public static class Identity
         if (!Shipped) return "no identity package in this build";
         try
         {
+            Forget();
             var old = Registered();
             if (old != null)
             {
@@ -130,6 +140,7 @@ public static class Identity
                 ForceUpdateFromAnyVersion = true,
             };
             var result = await new PackageManager().AddPackageByUriAsync(new Uri(msix), options);
+            Forget();
             if (result.ExtendedErrorCode != null)
                 return $"{result.ErrorText} (0x{result.ExtendedErrorCode.HResult:X8})";
             Log.Info($"identity: registered {ShippedVersion} for {Folder}");
@@ -150,7 +161,7 @@ public static class Identity
     public static void RemoveAndRestart()
     {
         static string Q(string s) => "'" + s.Replace("'", "''") + "'";
-        var script = $"Start-Sleep -Milliseconds 800; Get-AppxPackage -Name {Q(Name)} | Where-Object Publisher -eq {Q(Publisher)} | Remove-AppxPackage; Start-Process -FilePath {Q(Paths.Exe)}";
+        var script = $"Start-Sleep -Milliseconds 800; Get-AppxPackage -Name {Q(Name)} | Where-Object Publisher -like {Q("*" + Oid + "*")} | Remove-AppxPackage; Start-Process -FilePath {Q(Paths.Exe)}";
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe",
@@ -169,6 +180,7 @@ public static class Identity
             var p = Registered();
             if (p == null) return null;
             await new PackageManager().RemovePackageAsync(p.Id.FullName);
+            Forget();
             Log.Info("identity: removed");
             return null;
         }

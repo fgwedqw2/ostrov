@@ -18,13 +18,9 @@ public static class ActCtx {
 }
 "@
 $text = Get-Content $Manifest -Raw
-$oid = "OID.2.25.311729368913984317654407730594956997722=1"
 $variants = [ordered]@{
-  "as is"            = $text
-  "no msix element"  = [regex]::Replace($text, '(?s)\s*<msix\b.*?/>', '')
-  "publisher CN only" = $text.Replace("CN=Ostrov, $oid", "CN=Ostrov")
-  "no space"         = $text.Replace("CN=Ostrov, $oid", "CN=Ostrov,$oid")
-  "OID quoted"       = $text.Replace("CN=Ostrov, $oid", "CN=Ostrov, OID.2.25.311729368913984317654407730594956997722=&quot;1&quot;")
+  "as is"           = $text
+  "no msix element" = [regex]::Replace($text, '(?s)\s*<msix\b.*?/>', '')
 }
 $dir = Join-Path $env:RUNNER_TEMP "manifests"
 New-Item -ItemType Directory -Force $dir | Out-Null

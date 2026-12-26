@@ -10,7 +10,7 @@
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
   xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
-  <Identity Name="Ostrov" Publisher="CN=Ostrov, OID.2.25.311729368913984317654407730594956997722=1" Version="0.1.0.0" ProcessorArchitecture="neutral" />
+  <Identity Name="Ostrov" Publisher="CN=Ostrov, OID.2.25.311729368913984317654407730594956997722=&quot;1&quot;" Version="0.1.0.0" ProcessorArchitecture="neutral" />
   <Properties>
     <DisplayName>Ostrov</DisplayName>
     <PublisherDisplayName>Ostrov</PublisherDisplayName>
