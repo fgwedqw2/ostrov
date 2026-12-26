@@ -101,6 +101,11 @@ SPage {
     SSection {
         title: I18n.tr("settings.about.service")
         SRow {
+            label: I18n.tr("settings.about.welcome")
+            desc: I18n.tr("settings.about.welcomeDesc")
+            SButton { label: I18n.tr("settings.about.welcomeBtn"); icon: "\ue3d0"; onClicked: App.openWelcome() }
+        }
+        SRow {
             label: I18n.tr("settings.about.restart")
             desc: I18n.tr("settings.about.restartDesc")
             SButton { label: I18n.tr("settings.about.restartBtn"); icon: "\ue094"; onClicked: Quickshell.execDetached([Paths.root + "/bin/ostrov", "restart"]) }

@@ -1,0 +1,15 @@
+post_install() {
+  echo "==> Ostrov is installed. Start it now:  ostrov start"
+  echo "==> To start it with Hyprland and get SUPER+M / SUPER+SHIFT+M:  ostrov hypr add"
+  echo "==> The first start opens a short setup window. Settings: ostrov settings"
+}
+
+post_upgrade() {
+  echo "==> Ostrov was updated. Apply it with:  ostrov restart"
+}
+
+post_remove() {
+  echo "==> If you ran 'ostrov hypr add', its lines stay in your Hyprland config:"
+  echo "    delete the block between '>>> ostrov >>>' and '<<< ostrov <<<' there."
+  echo "==> Your settings stay in ~/.config/ostrov"
+}

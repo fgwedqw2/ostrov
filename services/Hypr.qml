@@ -136,7 +136,7 @@ Singleton {
 
     // ------------------------------------------------------------------ own rules
     // Blur behind the island and the Control Center, no open/close animation on the
-    // layers, and a floating settings window. Added at runtime, so nothing in the
+    // layers, and floating settings and first-run windows. Added at runtime, so nothing in the
     // user's config changes; Hyprland drops them on reload, so they are added again.
     // Lua config (0.55+): hyprctl eval; hyprland.conf: hyprctl keyword.
     readonly property bool rulesOn: Config.v.appearance.hyprRules
@@ -148,6 +148,11 @@ Singleton {
         { id: "ostrov_fx", ns: "^ostrov-(lyrics|halo|snow)$", blur: false }
     ]
     readonly property string settingsTitle: "^Ostrov · .*$"
+    readonly property string welcomeTitle: "^Ostrov — .*$"
+    readonly property var ownWindows: [
+        { id: "ostrov_settings", title: settingsTitle, size: "920 660" },
+        { id: "ostrov_welcome", title: welcomeTitle, size: "720 560" }
+    ]
     function applyRules() {
         if (!rulesOn) return;
         let lua = "", conf = [];
@@ -157,9 +162,11 @@ Singleton {
             conf.push("layerrule", "no_anim true,match:namespace " + l.ns);
             if (l.blur) conf.push("layerrule", "blur true,match:namespace " + l.ns, "layerrule", "ignore_alpha " + l.alpha + ",match:namespace " + l.ns);
         }
-        lua += 'hl.window_rule({ name = "ostrov_settings", match = { title = "' + settingsTitle + '" }, float = true, center = true, size = "920 660" })';
-        conf.push("windowrule", "float true,match:title " + settingsTitle, "windowrule", "center true,match:title " + settingsTitle,
-                  "windowrule", "size 920 660,match:title " + settingsTitle);
+        for (const w of ownWindows) {
+            lua += 'hl.window_rule({ name = "' + w.id + '", match = { title = "' + w.title + '" }, float = true, center = true, size = "' + w.size + '" })\n';
+            conf.push("windowrule", "float true,match:title " + w.title, "windowrule", "center true,match:title " + w.title,
+                      "windowrule", "size " + w.size + ",match:title " + w.title);
+        }
         rulesProc.command = ["sh", "-c",
             'r=$(hyprctl eval "$1" 2>&1); case "$r" in ok*) echo eval; exit;; esac; shift; '
             + 'while [ $# -ge 2 ]; do hyprctl keyword "$1" "$2" >/dev/null 2>&1; shift 2; done; echo keyword',

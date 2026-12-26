@@ -1,0 +1,25 @@
+pkgbase = ostrov-git
+	pkgdesc = A Dynamic Island for Hyprland: music with lyrics, notifications, timers, weather (Quickshell)
+	pkgver = 0.1.0.r3.g465742d
+	pkgrel = 1
+	url = https://github.com/fgwedqw2/ostrov
+	install = ostrov.install
+	arch = any
+	license = GPL-3.0-or-later
+	license = OFL-1.1
+	license = MIT
+	makedepends = git
+	depends = bash
+	depends = quickshell
+	depends = hyprland
+	optdepends = cava: a visualizer in time with the music
+	optdepends = python: Dota 2 live match and images in notifications
+	optdepends = pipewire: island sounds (pw-play)
+	optdepends = libpulse: island sounds (paplay), if PipeWire is not used
+	optdepends = hyprsunset: brightness and night light in the Control Center
+	provides = ostrov
+	conflicts = ostrov
+	source = ostrov::git+https://github.com/fgwedqw2/ostrov.git
+	sha256sums = SKIP
+
+pkgname = ostrov-git

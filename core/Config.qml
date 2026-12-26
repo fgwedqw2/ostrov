@@ -69,6 +69,7 @@ Singleton {
 
     property var v: merge(defaults, {})
     property bool loaded: false
+    property bool firstRun: false           // there was no config.json at start: the first-run window opens
     property string lastLoaded: ""
     property var recentWrites: []           // our own last writes: their echoes from the watcher are ignored
 
@@ -150,7 +151,7 @@ Singleton {
             c.apply(txt);
         }
         onLoadFailed: err => {
-            if (err === FileViewError.FileNotFound) { c.v = c.clone(c.defaults); c.loaded = true; c.save(); }
+            if (err === FileViewError.FileNotFound) { c.v = c.clone(c.defaults); c.firstRun = true; c.loaded = true; c.save(); }
         }
         onFileChanged: reload()
     }

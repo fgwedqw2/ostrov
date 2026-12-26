@@ -120,13 +120,27 @@ Everything is set up in a settings window: theme, what to show, where notificati
 
 ## Install
 
-You need **Hyprland** and **Quickshell 0.3** or newer.
+You need **Hyprland**. The installer offers to install **Quickshell 0.3** or newer for you (with pacman on Arch).
 
 ```sh
-git clone https://github.com/fgwedqw2/ostrov ~/projects/ostrov
-ln -s ~/projects/ostrov/bin/ostrov ~/.local/bin/ostrov
-ostrov start
+git clone https://github.com/fgwedqw2/ostrov
+cd ostrov
+./install.sh
 ```
+
+The installer runs without root; sudo is only needed for packages. What it does:
+
+- checks for Quickshell and offers the optional programs from the table below;
+- copies Ostrov to `~/.local/share/ostrov` and creates the `~/.local/bin/ostrov` command;
+- adds "Ostrov" to the app menu, which opens the settings;
+- asks whether to add autostart and the `SUPER+M` and `SUPER+SHIFT+M` hotkeys to your Hyprland config. A `*.before-ostrov` backup goes next to it, and keys that are already taken are left alone;
+- starts the island. The first start opens a short setup: language, theme, city, notifications and autostart.
+
+| | |
+|---|---|
+| Update | `git pull`, then `./install.sh` again |
+| Remove | `ostrov uninstall`. Your settings stay; `ostrov uninstall --purge` deletes them too |
+| Development | `./install.sh --link`: Ostrov runs right from the repository folder |
 
 Optional programs. Ostrov runs without them, only that feature is missing:
 
@@ -140,7 +154,7 @@ Optional programs. Ostrov runs without them, only that feature is missing:
 
 ### Autostart and hotkeys
 
-Lua config (`hyprland.lua`):
+The installer adds them, and later `ostrov hypr add` and `ostrov hypr remove` do it. To set them up by hand, the Lua config (`hyprland.lua`):
 
 ```lua
 hl.on("hyprland.start", function()
@@ -172,6 +186,9 @@ No blur rules needed: Ostrov sets them through `hyprctl` and puts them back afte
 | `ostrov call timer 5` | a 5-minute timer |
 | `ostrov call weather` | show the weather |
 | `ostrov call dnd` | toggle do not disturb |
+| `ostrov welcome` | open the first-run setup again |
+| `ostrov hypr add` / `remove` | add or remove autostart and hotkeys in the Hyprland config |
+| `ostrov uninstall` | remove Ostrov |
 | `ostrov run` | run in the foreground, log to the terminal |
 | `ostrov log` | follow the log |
 

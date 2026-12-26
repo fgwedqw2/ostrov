@@ -205,6 +205,7 @@ PanelWindow {
         function peek(): void { if (Music.hasMusic) { win.peek = true; peekTimer.restart(); } }
         function dnd(): void { Notifs.toggleDnd(); }
         function settings(page: string): void { App.openSettings(page); }
+        function welcome(): void { App.openWelcome(); }
         function set(key: string, json: string): void {
             try { Config.set(key, JSON.parse(json)); } catch (e) { Config.set(key, json); }
         }

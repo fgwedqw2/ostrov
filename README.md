@@ -119,13 +119,27 @@
 
 ## Установка
 
-Нужны **Hyprland** и **Quickshell 0.3** или новее.
+Нужен **Hyprland**. **Quickshell 0.3** или новее установщик предложит поставить сам (на Arch через pacman).
 
 ```sh
-git clone https://github.com/fgwedqw2/ostrov ~/projects/ostrov
-ln -s ~/projects/ostrov/bin/ostrov ~/.local/bin/ostrov
-ostrov start
+git clone https://github.com/fgwedqw2/ostrov
+cd ostrov
+./install.sh
 ```
+
+Установщик работает без root, sudo нужен только для пакетов. Что он делает:
+
+- проверяет Quickshell и предлагает поставить необязательные программы из таблицы ниже;
+- копирует Ostrov в `~/.local/share/ostrov` и создаёт команду `~/.local/bin/ostrov`;
+- добавляет ярлык «Ostrov» в меню приложений, он открывает настройки;
+- спрашивает, дописать ли в конфиг Hyprland автозапуск и клавиши `SUPER+M` и `SUPER+SHIFT+M`. Рядом сохраняется бэкап `*.before-ostrov`, а занятые клавиши установщик не трогает;
+- запускает остров. При первом запуске открывается короткая настройка: язык, тема, город, уведомления и автозапуск.
+
+| | |
+|---|---|
+| Обновить | `git pull` и снова `./install.sh` |
+| Удалить | `ostrov uninstall`. Настройки остаются, `ostrov uninstall --purge` удалит и их |
+| Разработка | `./install.sh --link`: Ostrov работает прямо из папки репозитория |
 
 Необязательные программы. Без них Ostrov работает, просто без соответствующей функции:
 
@@ -139,7 +153,7 @@ ostrov start
 
 ### Автозапуск и горячие клавиши
 
-Lua-конфиг (`hyprland.lua`):
+Установщик добавляет их сам, а потом это делают команды `ostrov hypr add` и `ostrov hypr remove`. Если хочешь прописать вручную, вот Lua-конфиг (`hyprland.lua`):
 
 ```lua
 hl.on("hyprland.start", function()
@@ -171,6 +185,9 @@ bind = SUPER SHIFT, M, exec, ostrov call controlCenter
 | `ostrov call timer 5` | таймер на 5 минут |
 | `ostrov call weather` | показать погоду |
 | `ostrov call dnd` | включить или выключить «Не беспокоить» |
+| `ostrov welcome` | снова открыть настройку первого запуска |
+| `ostrov hypr add` / `remove` | добавить или убрать автозапуск и клавиши в конфиге Hyprland |
+| `ostrov uninstall` | удалить Ostrov |
 | `ostrov run` | запуск в терминале, лог пишется туда же |
 | `ostrov log` | смотреть лог |
 

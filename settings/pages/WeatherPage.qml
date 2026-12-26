@@ -7,16 +7,6 @@ SPage {
     id: pg
     title: I18n.tr("settings.pages.weather")
     readonly property var cfg: Config.v.weather
-    property var results: []
-    property string status: ""              // "", "searching", "none"
-
-    function find(q) {
-        q = q.trim();
-        if (!q) return;
-        status = "searching";
-        results = [];
-        Weather.search(q, r => { pg.results = r; pg.status = r.length ? "" : "none"; });
-    }
 
     SSection {
         footer: I18n.tr("settings.weather.footer")
@@ -41,66 +31,7 @@ SPage {
         SRow {
             stacked: true
             label: I18n.tr("settings.weather.search")
-            Column {
-                width: parent.width
-                spacing: 10
-                Row {
-                    spacing: 8
-                    STextField {
-                        id: q
-                        width: 300
-                        placeholder: I18n.tr("settings.weather.searchHint")
-                        onAccepted: t => pg.find(t)
-                    }
-                    SButton { label: I18n.tr("settings.weather.find"); icon: "\ue30c"; busy: pg.status === "searching"; enabled: q.text.trim() !== ""; onClicked: pg.find(q.text) }
-                }
-                Text {
-                    visible: pg.status === "none"
-                    text: I18n.tr("settings.weather.notFound")
-                    color: Theme.orange
-                    font.family: Theme.font; font.pixelSize: 13
-                }
-                Column {
-                    width: parent.width
-                    visible: pg.results.length > 0
-                    Repeater {
-                        model: pg.results
-                        delegate: Item {
-                            required property var modelData
-                            width: parent.width; height: 44
-                            Rectangle { anchors.fill: parent; radius: 9; color: rma.containsMouse ? Ui.hover : "transparent" }
-                            Column {
-                                x: 10; anchors.verticalCenter: parent.verticalCenter
-                                Text {
-                                    text: modelData.name
-                                    color: Theme.text
-                                    font.family: Theme.font; font.pixelSize: 14; font.weight: Font.Medium
-                                }
-                                Text {
-                                    text: [modelData.region, modelData.country].filter(x => x).join(", ")
-                                    color: Theme.dim
-                                    font.family: Theme.font; font.pixelSize: 12
-                                }
-                            }
-                            Text {
-                                anchors.right: parent.right; anchors.rightMargin: 10
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.lat.toFixed(2) + ", " + modelData.lon.toFixed(2)
-                                color: Theme.faint
-                                font.family: Theme.font; font.pixelSize: 12
-                                font.features: { "tnum": 1 }
-                            }
-                            MouseArea {
-                                id: rma
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: { Weather.setPlace(modelData); pg.results = []; q.text = ""; }
-                            }
-                        }
-                    }
-                }
-            }
+            CitySearch {}
         }
     }
 

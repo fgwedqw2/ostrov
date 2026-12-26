@@ -1,6 +1,6 @@
 pragma Singleton
 // Shared app state: startup grace (no pop-ups for what was already there at launch),
-// the version, and the request to open the settings window (shell.qml opens it).
+// the version, and the requests to open the settings and first-run windows (shell.qml opens them).
 import QtQuick
 import Quickshell
 
@@ -12,6 +12,8 @@ Singleton {
 
     property string settingsPage: "general"
     signal settingsRequested()
+    signal welcomeRequested()
+    function openWelcome() { welcomeRequested(); }
     function openSettings(page) {
         if (page) settingsPage = page;
         settingsRequested();

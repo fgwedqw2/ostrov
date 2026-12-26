@@ -1,0 +1,48 @@
+# Maintainer: fgwedqw2 <142995073+fgwedqw2@users.noreply.github.com>
+pkgname=ostrov-git
+_pkgname=ostrov
+pkgver=0.1.0.r3.g465742d
+pkgrel=1
+pkgdesc="A Dynamic Island for Hyprland: music with lyrics, notifications, timers, weather (Quickshell)"
+arch=('any')
+url="https://github.com/fgwedqw2/ostrov"
+license=('GPL-3.0-or-later' 'OFL-1.1' 'MIT')
+depends=('bash' 'quickshell' 'hyprland')
+makedepends=('git')
+optdepends=(
+  'cava: a visualizer in time with the music'
+  'python: Dota 2 live match and images in notifications'
+  'pipewire: island sounds (pw-play)'
+  'libpulse: island sounds (paplay), if PipeWire is not used'
+  'hyprsunset: brightness and night light in the Control Center'
+)
+provides=("$_pkgname")
+conflicts=("$_pkgname")
+install=ostrov.install
+source=("$_pkgname::git+https://github.com/fgwedqw2/ostrov.git")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$_pkgname"
+  printf '%s.r%s.g%s' \
+    "$(sed -n 's/.*version: "\(.*\)".*/\1/p' core/App.qml)" \
+    "$(git rev-list --count HEAD)" \
+    "$(git rev-parse --short HEAD)"
+}
+
+package() {
+  cd "$_pkgname"
+  local dest="$pkgdir/usr/share/$_pkgname"
+  install -d "$dest" "$pkgdir/usr/bin"
+  cp -r --no-preserve=ownership \
+    assets bin core effects i18n island panels services settings tools welcome widgets shell.qml \
+    "$dest/"
+  find "$dest" -name '__pycache__' -prune -exec rm -rf {} +
+  ln -s "/usr/share/$_pkgname/bin/ostrov" "$pkgdir/usr/bin/ostrov"
+
+  install -Dm644 packaging/ostrov.desktop "$pkgdir/usr/share/applications/ostrov.desktop"
+  install -Dm644 packaging/ostrov.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/ostrov.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 assets/fonts/LICENSE-Inter.txt assets/fonts/LICENSE-Phosphor.txt -t "$pkgdir/usr/share/licenses/$pkgname/"
+  install -Dm644 README.md README.en.md -t "$pkgdir/usr/share/doc/$pkgname/"
+}

@@ -6,10 +6,15 @@
 #   ostrov settings [PAGE]  open the settings window (general, appearance, island, music, notifications,
 #                        weather, timer, screen, effects, games, about)
 #   ostrov call FN ARGS  any IPC function: toggle, controlCenter, timer 5, weather, dnd, set KEY JSON...
+#   ostrov welcome       open the first-run setup window again
+#   ostrov hypr add | remove | status   autostart + hotkeys in the Hyprland config
 #   ostrov run           in the foreground, log to the terminal
 #   ostrov log           follow the log
+#   ostrov uninstall [--purge]          remove an install made by install.sh
 # Log: ${XDG_CACHE_HOME:-~/.cache}/ostrov/ostrov.log
 DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+# this command as it was called (~/.local/bin/ostrov, /usr/bin/ostrov...): what the Hyprland config should run
+CMD="$(command -v -- "$0" 2>/dev/null || echo "$0")"; case "$CMD" in /*) ;; *) CMD="$PWD/$CMD" ;; esac
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/ostrov"
 LOG="$CACHE/ostrov.log"
 PAT="quickshell -p $DIR"
@@ -48,7 +53,12 @@ case "${1:-start}" in
   call)    shift; exec quickshell ipc -p "$DIR" call ostrov "$@" ;;
   settings) running || { start; for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 0.3; quickshell ipc -p "$DIR" show >/dev/null 2>&1 && break; done; sleep 0.5; }
            exec quickshell ipc -p "$DIR" call ostrov settings "${2:-}" ;;
+  welcome) running || { start; for _ in 1 2 3 4 5 6 7 8 9 10; do sleep 0.3; quickshell ipc -p "$DIR" show >/dev/null 2>&1 && break; done; sleep 0.5; }
+           exec quickshell ipc -p "$DIR" call ostrov welcome ;;
+  hypr)    exec "$DIR/tools/hypr-setup.sh" "${2:-status}" "$CMD" ;;
+  uninstall) case "$DIR" in /usr/*) echo "ostrov: installed by your package manager; remove it there (sudo pacman -R ostrov-git)" >&2; exit 1 ;; esac
+           shift; exec bash "$DIR/install.sh" --uninstall "$@" ;;
   log)     exec tail -f "$LOG" ;;
   -v|--version) sed -n 's/.*version: "\(.*\)".*/ostrov \1/p' "$DIR/core/App.qml" ;;
-  *) sed -n '2,11p' "$SELF" | sed 's/^# \{0,1\}//' >&2; exit 1 ;;
+  *) sed -n '2,14p' "$SELF" | sed 's/^# \{0,1\}//' >&2; exit 1 ;;
 esac

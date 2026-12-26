@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Ostrov
+GenericName=Island settings
+GenericName[ru]=Настройки острова
+Comment=Settings of the island-style status pill for Hyprland
+Comment[ru]=Настройки острова для Hyprland
+Exec=ostrov settings
+Icon=ostrov
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=island;dynamic;hyprland;quickshell;status;остров;
+StartupNotify=false

@@ -367,7 +367,64 @@
       "reset": "Reset settings",
       "resetDesc": "Everything goes back to how it was after install",
       "resetBtn": "Reset",
-      "resetSure": "Really reset?"
+      "resetSure": "Really reset?",
+      "welcome": "First-run setup",
+      "welcomeDesc": "Language, theme, city, notifications and autostart, step by step",
+      "welcomeBtn": "Open"
+    }
+  },
+  "welcome": {
+    "title": "Welcome",
+    "next": "Next",
+    "back": "Back",
+    "skip": "Skip setup",
+    "finish": "Done",
+    "done": {
+      "title": "All set!",
+      "text": "The island is already running. A few tips:",
+      "hover": "Hover the island",
+      "hoverDesc": "Opens the player, or the weather when nothing is playing",
+      "right": "Right-click the island",
+      "rightDesc": "Control Center: volume, brightness, do not disturb, timer",
+      "gear": "All settings",
+      "gearDesc": "The gear in the Control Center, \"Ostrov\" in the app menu, or ostrov settings",
+      "again": "You can open this setup again: ostrov welcome"
+    },
+    "openSettings": "Open settings",
+    "hello": {
+      "title": "Hi! This is Ostrov",
+      "text": "The island lives in your top bar and shows what matters right now: music, notifications, timers and the weather. A few short steps and you are set. Any step can be skipped: it is all in the settings too.",
+      "pill": "Your track"
+    },
+    "look": {
+      "title": "How it looks",
+      "text": "Pick a theme. \"Auto\" takes the colours from your wallpaper if you use HyDE or pywal."
+    },
+    "weather": {
+      "title": "Weather",
+      "text": "Find your city and the island will show the temperature and forecast. Only coordinates and the name you search for go to Open-Meteo."
+    },
+    "notif": {
+      "title": "Notifications",
+      "text": "Ostrov shows notifications right in the capsule: the app, the title and the text.",
+      "later": "The new source starts working when you press \"Done\" at the end."
+    },
+    "hypr": {
+      "title": "Autostart and hotkeys",
+      "text": "To start the island with Hyprland and open it from the keyboard, Ostrov can add a few lines to your config. It makes a backup next to it first.",
+      "checking": "Checking the config…",
+      "absent": "Not set up yet",
+      "added": "Already set up",
+      "addBtn": "Add",
+      "adding": "Adding…",
+      "autostart": "Autostart when Hyprland starts",
+      "bindPlayer": "{keys}: open the player",
+      "bindCc": "{keys}: Control Center",
+      "skipped": "{keys} is already used by another command. Bind Ostrov to another key yourself; the commands are in the README.",
+      "backup": "Backup: {file}",
+      "failed": "Could not write the config. The autostart lines are in the README.",
+      "mouse": "With the mouse",
+      "mouseText": "Hover the island to open the player. Right-click it for the Control Center."
     }
   }
 }
