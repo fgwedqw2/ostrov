@@ -1,0 +1,100 @@
+// Ostrov for Windows.
+//   Ostrov.exe                     start (a second copy only brings the first one forward)
+//   Ostrov.exe --call FN [ARG]     send a command to the running copy: toggle, settings music, quit...
+//   Ostrov.exe --selftest DIR      render every page to DIR as PNG and exit (CI)
+using System;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Windows;
+using System.Windows.Threading;
+using Ostrov.Core;
+using Ostrov.Island;
+
+namespace Ostrov;
+
+public partial class App : Application
+{
+    public static string Version { get; } =
+        Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
+
+    Mutex? single;
+    Tray? tray;
+    IslandWindow? island;
+    readonly CancellationTokenSource stop = new();
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        var args = e.Args;
+        var selftest = Arg(args, "--selftest");
+        if (selftest != null) Environment.SetEnvironmentVariable("OSTROV_HOME", System.IO.Path.Combine(selftest, "home"));
+
+        var call = Arg(args, "--call");
+        if (call != null) Native.AttachConsole(Native.ATTACH_PARENT_PROCESS);
+        if (selftest == null)
+        {
+            single = new Mutex(true, @"Local\Ostrov-" + Environment.UserName, out var first);
+            if (!first)
+            {
+                var reply = Ipc.Send(call ?? "show");
+                if (call != null && reply != null) Console.WriteLine(reply);
+                Shutdown(reply == null ? 1 : 0);
+                return;
+            }
+            if (call != null) { Console.WriteLine("Ostrov is not running"); Shutdown(1); return; }
+        }
+
+        Log.Start();
+        Log.Info($"ostrov {Version} on Windows {Environment.OSVersion.Version}, {(selftest != null ? "selftest" : "normal")}");
+        DispatcherUnhandledException += (_, ev) => { Log.Error("ui", ev.Exception); ev.Handled = true; };
+        AppDomain.CurrentDomain.UnhandledException += (_, ev) => Log.Error("fatal", ev.ExceptionObject as Exception);
+        TaskSchedulerUnhandled();
+
+        Config.Load();
+        I18n.Load();
+        Theme.Load();
+        Log.Info($"lang {I18n.Lang}, theme {Theme.Source}{(Config.FirstRun ? ", first run" : "")}");
+
+        island = new IslandWindow();
+        island.Show();
+
+        if (selftest != null)
+        {
+            _ = SelfTest.Run(island, selftest);
+            return;
+        }
+        tray = new Tray();
+        Ipc.Serve(Handle, Dispatcher, stop.Token);
+    }
+
+    // "fn arg..." from Ostrov.exe --call
+    string Handle(string line)
+    {
+        var parts = line.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        var fn = parts.Length > 0 ? parts[0] : "";
+        var arg = parts.Length > 1 ? parts[1] : "";
+        if (fn == "quit") { Dispatcher.BeginInvoke(() => Shutdown()); return "bye"; }
+        return island?.Call(fn, arg) ?? "not ready";
+    }
+
+    static string? Arg(string[] args, string name)
+    {
+        var i = Array.IndexOf(args, name);
+        if (i < 0) return null;
+        return string.Join(' ', args.Skip(i + 1).TakeWhile(a => !a.StartsWith("--")));
+    }
+
+    static void TaskSchedulerUnhandled() =>
+        System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (_, ev) => { Log.Error("task", ev.Exception); ev.SetObserved(); };
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        stop.Cancel();
+        tray?.Dispose();
+        try { Config.SaveNow(); } catch { }
+        Log.Info("exit " + e.ApplicationExitCode);
+        single?.Dispose();
+        base.OnExit(e);
+    }
+}

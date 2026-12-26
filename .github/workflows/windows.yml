@@ -1,0 +1,59 @@
+# Ostrov for Windows: build the exe on a real Windows, render every island page with
+# sample data (Ostrov.exe --selftest) and keep the screenshots and the exe as artifacts.
+name: windows
+
+on:
+  push:
+    branches: [main, windows]
+    paths: ["windows/**", "i18n/**", "assets/**", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["windows/**", "i18n/**", "assets/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Publish
+        run: dotnet publish windows/src/Ostrov/Ostrov.csproj -c Release -o out
+
+      - name: Self-test
+        timeout-minutes: 5
+        run: |
+          $p = Start-Process -FilePath out/Ostrov.exe -ArgumentList "--selftest", "$PWD\shots" -PassThru -Wait
+          if (Test-Path shots/results.txt) { Get-Content shots/results.txt }
+          if (Test-Path shots/home/ostrov.log) { Get-Content shots/home/ostrov.log }
+          if ($p.ExitCode -ne 0) { Write-Error "selftest exited with $($p.ExitCode)"; exit 1 }
+
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selftest
+          path: |
+            shots/*.png
+            shots/results.txt
+            shots/home/ostrov.log
+          if-no-files-found: warn
+
+      - name: Exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ostrov-windows-x64
+          path: out/Ostrov.exe

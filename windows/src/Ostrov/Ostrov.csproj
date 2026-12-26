@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Ostrov for Windows. Builds on Windows and, with the official .NET SDK, on Linux too.
+       dotnet publish -c Release -o out   ->  out/Ostrov.exe (one self-contained file, win-x64) -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>          <!-- the tray icon -->
+    <ImplicitUsings>disable</ImplicitUsings>        <!-- WPF and WinForms share type names -->
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Ostrov</RootNamespace>
+    <AssemblyName>Ostrov</AssemblyName>
+    <Version>0.1.0</Version>
+    <Product>Ostrov</Product>
+    <Description>A Dynamic Island for Windows</Description>
+    <Copyright>GPL-3.0-or-later</Copyright>
+    <ApplicationIcon>Assets/ostrov.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <SatelliteResourceLanguages>en;ru</SatelliteResourceLanguages>
+    <!-- WPF needs the per-monitor DPI setting in app.manifest; the WinForms tray icon would rather not -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+  </PropertyGroup>
+
+  <!-- shared with the Linux version -->
+  <ItemGroup>
+    <Resource Include="../../../assets/fonts/*.ttf" Link="Assets/Fonts/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../i18n/*.json" Link="i18n/%(Filename)%(Extension)" LogicalName="i18n.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../assets/sounds/*.wav" Link="Assets/Sounds/%(Filename)%(Extension)" LogicalName="sounds.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/ostrov.ico" LogicalName="ostrov.ico" />
+  </ItemGroup>
+
+</Project>

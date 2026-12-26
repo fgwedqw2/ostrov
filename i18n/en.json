@@ -426,5 +426,14 @@
       "mouse": "With the mouse",
       "mouseText": "Hover the island to open the player. Right-click it for the Control Center."
     }
+  },
+  "win": {
+    "soon": "soon",
+    "tray": {
+      "settings": "Settings",
+      "autostart": "Start with Windows",
+      "log": "Open the log folder",
+      "quit": "Quit"
+    }
   }
 }
